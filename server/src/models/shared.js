@@ -4,7 +4,7 @@ import { DOCUMENT_TYPES, LOCALITIES, ORDER_STATUS } from '../constants.js';
 const { Schema } = mongoose;
 export const ref = (model, extra = {}) => ({ type: Schema.Types.ObjectId, ref: model, ...extra });
 const paise = (extra = {}) => ({
-  type: Number, min: 0, validate: { validator: Number.isInteger, message: 'Amounts are whole paise' }, ...extra,
+  type: Number, min: 0, validate: { validator: (v) => v === null || Number.isInteger(v), message: 'Amounts are whole paise' }, ...extra,
 });
 export { paise };
 
@@ -65,6 +65,7 @@ export const fulfilmentFields = {
   closeReason: String,
   deliveredAt: Date,
   customerConfirmedAt: Date,
+  refundedAt: { type: Date, default: null },
   reviewed: { type: Boolean, default: false },
   idempotencyKey: String,
 };

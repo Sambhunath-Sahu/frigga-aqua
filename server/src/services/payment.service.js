@@ -61,7 +61,10 @@ async function confirmWithGateway(payment, gatewayPaymentId) {
     logger.error({ payment: payment.id }, 'Gateway payment does not match our record');
     throw badRequest('Payment details do not match this order', 'PAYMENT_MISMATCH');
   }
-  if (remote.status === 'authorized') remote = await razorpay.capture(gatewayPaymentId, payment.amountPaise);
+  if (remote.status === 'authorized') {
+    // The webhook and the browser callback can both get here. If the other one captured first, that is fine.
+    remote = await razorpay.capture(gatewayPaymentId, payment.amountPaise).catch(() => razorpay.fetchPayment(gatewayPaymentId));
+  }
   if (remote.status !== 'captured') throw conflict('This payment has not been completed', 'PAYMENT_NOT_CAPTURED');
   await settle(payment, gatewayPaymentId);
 }
@@ -113,6 +116,7 @@ async function completeRefund(filter, refundId) {
     { status: 'refunded', 'refund.id': refundId, 'refund.completedAt': new Date(), $unset: { 'refund.error': 1 } }, { returnDocument: 'after' },
   );
   if (!p) return;
+  await modelFor(p.kind).updateOne({ _id: p.target }, { refundedAt: new Date() }); // keeps refunds out of revenue
   await notify(p.customer, {
     type: 'refund', title: `Refund processed for ${p.targetNumber}`, email: true, link: `/orders/${p.kind}/${p.target}`,
     body: `${p.mode === 'test' ? '[Test transaction] ' : ''}₹${(p.amountPaise / 100).toFixed(2)} has been refunded to your original payment method. Banks can take a few working days to show it.`,

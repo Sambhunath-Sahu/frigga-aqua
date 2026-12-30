@@ -13,6 +13,7 @@ const sumIf = (cond, value) => ({ $sum: { $cond: [cond, value, 0] } });
 async function summarise(Model, match) {
   const { today, month } = calendar();
   const delivered = { $eq: ['$status', 'DELIVERED'] };
+  const earned = { $and: [delivered, { $not: ['$refundedAt'] }] };
   const [row] = await Model.aggregate([
     { $match: { ...match, status: VISIBLE } },
     {
@@ -24,10 +25,10 @@ async function summarise(Model, match) {
         completed: sumIf(delivered, 1),
         failed: sumIf({ $in: ['$status', FAILED_STATUSES] }, 1),
         today: sumIf({ $gte: ['$createdAt', today] }, 1),
-        grossPaise: sumIf(delivered, '$totalPaise'),
-        commissionPaise: sumIf(delivered, '$commissionPaise'),
-        monthGrossPaise: sumIf({ $and: [delivered, { $gte: ['$deliveredAt', month] }] }, '$totalPaise'),
-        monthCommissionPaise: sumIf({ $and: [delivered, { $gte: ['$deliveredAt', month] }] }, '$commissionPaise'),
+        grossPaise: sumIf(earned, '$totalPaise'),
+        commissionPaise: sumIf(earned, '$commissionPaise'),
+        monthGrossPaise: sumIf({ $and: [earned, { $gte: ['$deliveredAt', month] }] }, '$totalPaise'),
+        monthCommissionPaise: sumIf({ $and: [earned, { $gte: ['$deliveredAt', month] }] }, '$commissionPaise'),
       },
     },
     { $project: { _id: 0 } },

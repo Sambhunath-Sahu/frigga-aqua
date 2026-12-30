@@ -59,18 +59,21 @@ async function placeOnce(kind, user, idempotencyKey, work) {
   const Model = modelFor(kind);
   const previous = () => Model.findOne({ customer: user._id, idempotencyKey });
   let doc = await previous();
-  const isNew = !doc;
+  let isNew = false;
   if (!doc) {
     try {
       doc = await inTransaction(work);
+      isNew = true;
     } catch (err) {
-      if (!isDuplicateKey(err)) throw err;
-      if (err.keyPattern?.bucket || /tanker_1_bucket_1/.test(err.message)) {
-        throw conflict('This tanker was just booked for that time. Choose another slot or tanker.', 'SLOT_TAKEN');
-      }
+      // The twin request may have won while this one ran. It then sees an empty cart or a taken slot,
+      // so look for the twin's result before reporting any error.
       doc = await previous();
-      if (!doc) throw err;
-      return { doc, checkout: await reopen(doc, user) };
+      if (!doc) {
+        if (isDuplicateKey(err) && /tanker_1_bucket_1/.test(err.message)) {
+          throw conflict('This tanker was just booked for that time. Choose another slot or tanker.', 'SLOT_TAKEN');
+        }
+        throw err;
+      }
     }
   }
   if (isNew && doc.status === S.PENDING) await announceNew(kind, doc);
