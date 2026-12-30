@@ -106,6 +106,8 @@ adminRoutes.get('/customers', validate(v.listQuery({ q })), admin.listCustomers)
 adminRoutes.get('/customers/:id', validate(v.idParam), admin.customerDetail);
 adminRoutes.patch('/customers/:id', validate(v.setActive), admin.setCustomerActive);
 adminRoutes.get('/suppliers', validate(v.listQuery({ q, status: z.enum(['pending', 'approved', 'rejected', 'suspended']).optional() })), admin.listSuppliers);
+adminRoutes.post('/suppliers', validate(v.registerSupplier), admin.addSupplier);
+adminRoutes.post('/suppliers/:id/documents', singleUpload, validate({ ...v.idParam, ...v.document }), admin.addSupplierDocument);
 adminRoutes.get('/suppliers/:id', validate(v.idParam), admin.supplierDetail);
 adminRoutes.post('/suppliers/:id/decision', validate(v.supplierDecision), admin.decideSupplier);
 adminRoutes.post('/suppliers/:id/documents/:docId', validate(v.documentReview), admin.reviewSupplierDocument);

@@ -24,7 +24,7 @@ export const LABELS = {
   water_quality: 'Water quality', late_delivery: 'Late delivery', not_delivered: 'Not delivered', short_quantity: 'Short quantity', overcharged: 'Overcharged', behaviour: 'Behaviour', payment: 'Payment',
   open: 'Open', in_review: 'In review', resolved: 'Resolved', dismissed: 'Dismissed',
   pending: 'Pending review', approved: 'Approved', rejected: 'Rejected', suspended: 'Suspended', verified: 'Verified', submitted: 'Submitted',
-  created: 'Awaiting payment', paid: 'Paid', expired: 'Not paid', cod_due: 'Cash due on delivery', cod_collected: 'Cash collected', cod_cancelled: 'Cash not due',
+  created: 'Awaiting payment', paid: 'Paid', expired: 'Not paid', cod_due: 'Pay on delivery', cod_collected: 'Paid on delivery', cod_cancelled: 'Nothing to pay',
   refund_pending: 'Refund in progress', refunded: 'Refunded', refund_failed: 'Refund failed',
   individual: 'Individual', partnership: 'Partnership', company: 'Company',
 };

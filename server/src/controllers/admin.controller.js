@@ -1,13 +1,14 @@
 import { ACTIVE_STATUSES, CLOSED_STATUSES, DOCUMENT_TYPES, ORDER_STATUS as S } from '../constants.js';
 import { AuditLog, Complaint, Payment, Supplier, Tanker, User } from '../models/index.js';
 import { adminOverview } from '../services/analytics.service.js';
-import { revokeAllSessions } from '../services/auth.service.js';
+import { createSupplier, revokeAllSessions } from '../services/auth.service.js';
 import { isPotable, potabilityEvidence, supplierCompliance, tankerCompliance } from '../services/compliance.service.js';
 import * as fulfilment from '../services/fulfilment.service.js';
 import { notify } from '../services/notification.service.js';
+import { storeFile } from '../services/storage.service.js';
 import { modelFor, requestRefund } from '../services/payment.service.js';
 import { badRequest, conflict, notFound } from '../utils/errors.js';
-import { escapeRegex, ok, paginate } from '../utils/http.js';
+import { created, escapeRegex, ok, paginate } from '../utils/http.js';
 
 const audit = (req, action, targetType, target, details) => AuditLog.create({ actor: req.user._id, action, targetType, target, details });
 const contains = (q, ...fields) => q && { $or: fields.map((f) => ({ [f]: { $regex: escapeRegex(q), $options: 'i' } })) };
@@ -48,6 +49,20 @@ export async function listSuppliers(req, res) {
   const { q, status, ...page } = req.valid.query;
   const { items, meta } = await paginate(Supplier, { ...(status && { status }), ...contains(q, 'businessName', 'ownerName', 'phone') }, page);
   ok(res, items.map(supplierView), meta);
+}
+export async function addSupplier(req, res) {
+  const { supplier } = await createSupplier(req.valid.body);
+  await audit(req, 'supplier.added', 'Supplier', supplier._id);
+  created(res, supplierView(supplier));
+}
+/** For suppliers who hand their papers to the office. Uploading is not verifying: the document still needs a review. */
+export async function addSupplierDocument(req, res) {
+  const s = await getSupplier(req.valid.params.id);
+  const { asset } = await storeFile({ file: req.file, owner: s.owner, visibility: 'private' });
+  s.documents.push({ ...req.valid.body, file: asset._id });
+  await s.save();
+  await audit(req, 'document.uploaded', 'Supplier', s._id, { type: req.valid.body.type });
+  created(res, supplierView(s));
 }
 export async function supplierDetail(req, res) {
   const s = await getSupplier(req.valid.params.id);

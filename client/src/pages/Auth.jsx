@@ -32,7 +32,7 @@ export function Login() {
         <FormError>{f.errors.form}</FormError><Button type="submit" className="w-full" busy={f.busy}>Sign in</Button>
       </form>
       <p className="mt-4"><Link to="/forgot-password" className="font-semibold text-brand">Forgot password?</Link></p>
-      <p className="mt-6 border-t border-line pt-5">New here? <Link to="/register" state={state} className="font-semibold text-brand">Create an account</Link></p>
+      <p className="mt-6 border-t border-line pt-5">New here? <Link to="/register" state={state} className="font-semibold text-brand">Create an account</Link>, or <Link to="/become-a-supplier" className="font-semibold text-brand">become a supplier</Link></p>
     </Shell>
   );
 }
@@ -44,6 +44,7 @@ export function Register() {
   const f = useForm({ name: '', email: '', phone: '', password: '' }, async (v) => done(await register(v)), { draft: 'register' });
   return (
     <Shell title="Create your account">
+      <div className="mb-6 grid grid-cols-2 gap-3" role="group" aria-label="Account type"><span aria-current="true" className="rounded-xl border-2 border-brand bg-mist p-3"><b className="block">Customer</b><span className="text-sm text-soft">I need water</span></span><Link to="/become-a-supplier" className="rounded-xl border-2 border-line p-3 hover:border-brand"><b className="block">Supplier</b><span className="text-sm text-soft">I sell or deliver water</span></Link></div>
       <form onSubmit={f.submit} className="space-y-4">
         <Field label="Full name" error={f.errors.name}><input required autoComplete="name" {...f.bind('name')} /></Field>
         <Field label="Email" error={f.errors.email}><input type="email" required autoComplete="email" {...f.bind('email')} /></Field>
@@ -57,27 +58,22 @@ export function Register() {
   );
 }
 
-export function SupplierRegister() {
-  const { registerSupplier } = useAuth();
-  const { states, documentTypes, requiredDocuments } = useConfig();
-  const navigate = useNavigate();
+/** The business details, for a supplier joining by themselves or an admin adding one. */
+export function SupplierForm({ onSubmit, byAdmin }) {
+  const { states } = useConfig();
   const f = useForm({ ownerName: '', businessName: '', email: '', phone: '', password: '', address: '', locality: '', city: '', state: '', businessType: 'individual', drinkingWater: false, tankerWater: false, serviceRadiusKm: 8, point: null }, async ({ point, drinkingWater, tankerWater, ...v }) => {
     if (!drinkingWater && !tankerWater) throw new Error('Choose at least one service');
     if (!point) throw new Error('Set your business location on the map');
-    await registerSupplier({ ...v, serviceRadiusKm: Number(v.serviceRadiusKm), services: { drinkingWater, tankerWater }, lat: point.lat, lng: point.lng });
-    navigate('/supplier/profile', { replace: true });
-  }, { draft: 'supplier' });
-  const names = (list) => list.map((t) => documentTypes[t]).join(', ');
+    await onSubmit({ ...v, serviceRadiusKm: Number(v.serviceRadiusKm), services: { drinkingWater, tankerWater }, lat: point.lat, lng: point.lng });
+  }, { draft: byAdmin ? 'admin-supplier' : 'supplier' });
   return (
-    <Shell wide title="Become a supplier" sub="Customers will not see your business until our team has verified your documents.">
-      <Note className="mb-6"><p className="font-semibold">Documents to keep ready</p><p>{names(requiredDocuments.supplier.all)}.</p><p>For drinking water: {names(requiredDocuments.supplier.drinkingWater)}.</p><p>For each tanker: {names(requiredDocuments.tanker)}. A water quality report is needed for any potable claim.</p></Note>
       <form onSubmit={f.submit} className="space-y-4">
         <div className="grid gap-4 sm:grid-cols-2">
           <Field label="Owner name" error={f.errors.ownerName}><input required autoComplete="name" {...f.bind('ownerName')} /></Field>
           <Field label="Business name" error={f.errors.businessName}><input required autoComplete="organization" {...f.bind('businessName')} /></Field>
           <Field label="Email" error={f.errors.email}><input type="email" required autoComplete="email" {...f.bind('email')} /></Field>
           <Field label="Mobile number" error={f.errors.phone}><input type="tel" required autoComplete="tel-national" {...f.bind('phone')} /></Field>
-          <Field label="Password" hint={PASSWORD_HINT} error={f.errors.password}><input type="password" required autoComplete="new-password" {...f.bind('password')} /></Field>
+          <Field label={byAdmin ? "First password" : "Password"} hint={byAdmin ? "Give this to the supplier. They can change it after signing in." : PASSWORD_HINT} error={f.errors.password}><input type={byAdmin ? "text" : "password"} required autoComplete="new-password" {...f.bind('password')} /></Field>
           <Field label="Business type"><select {...f.bind('businessType')}>{['individual', 'partnership', 'company', 'other'].map((t) => <option key={t} value={t}>{label(t)}</option>)}</select></Field>
           <Field label="Business address" error={f.errors.address}><input required autoComplete="street-address" {...f.bind('address')} /></Field>
           <PlaceFields f={f} />
@@ -85,8 +81,20 @@ export function SupplierRegister() {
         <fieldset className="space-y-2"><legend className="mb-1 text-sm font-medium">What do you supply?</legend><Check {...f.bindCheck('drinkingWater')}>Drinking water in sealed cans and bottles</Check><Check {...f.bindCheck('tankerWater')}>Water tankers</Check></fieldset>
         <Field label="How far do you deliver, in km?"><input type="number" min="1" max="40" required {...f.bind('serviceRadiusKm')} /></Field>
         <div><p className="mb-2 text-sm font-medium">Exact business location</p><PointPicker value={f.values.point} onChange={(p) => f.setValues((v) => placeAt(states, v, p))} /></div>
-        <FormError>{f.errors.form}</FormError><Button type="submit" className="w-full" busy={f.busy}>Register business</Button>
+        <FormError>{f.errors.form}</FormError><Button type="submit" className="w-full" busy={f.busy}>{byAdmin ? 'Add supplier' : 'Register business'}</Button>
       </form>
+  );
+}
+
+export function SupplierRegister() {
+  const { registerSupplier } = useAuth();
+  const { documentTypes, requiredDocuments } = useConfig();
+  const navigate = useNavigate();
+  const names = (list) => list.map((t) => documentTypes[t]).join(', ');
+  return (
+    <Shell wide title="Become a supplier" sub="Customers will not see your business until our team has verified your documents.">
+      <Note className="mb-6"><p className="font-semibold">Documents to keep ready</p><p>{names(requiredDocuments.supplier.all)}.</p><p>For drinking water: {names(requiredDocuments.supplier.drinkingWater)}.</p><p>For each tanker: {names(requiredDocuments.tanker)}. A water quality report is needed for any potable claim.</p></Note>
+      <SupplierForm onSubmit={async (body) => { await registerSupplier(body); navigate('/supplier/profile', { replace: true }); }} />
     </Shell>
   );
 }

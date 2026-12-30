@@ -11,7 +11,7 @@ const MAX_RADIUS_KM = 40;
 export const supplierCard = (s) => ({
   _id: s._id, businessName: s.businessName, locality: s.locality, city: s.city, state: s.state, services: s.services,
   ratingAvg: round1(s.ratingAvg ?? 0), ratingCount: s.ratingCount ?? 0, verified: s.status === 'approved',
-  acceptingOrders: s.acceptingOrders, codSupported: s.codSupported, serviceRadiusKm: s.serviceRadiusKm,
+  acceptingOrders: s.acceptingOrders, codSupported: s.codSupported, upiAtDoor: Boolean(s.upiId), serviceRadiusKm: s.serviceRadiusKm,
   deliveryFeePaise: s.deliveryFeePaise, freeDeliveryAbovePaise: s.freeDeliveryAbovePaise,
   location: s.location, isDemo: s.isDemo,
 });

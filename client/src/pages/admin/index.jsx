@@ -1,12 +1,13 @@
-import { ClipboardList, CreditCard, History, LayoutDashboard, MessageSquareWarning, ShieldCheck, Store, Truck, Users } from 'lucide-react';
+import { ClipboardList, CreditCard, History, LayoutDashboard, MessageSquareWarning, Plus, ShieldCheck, Store, Truck, Users } from 'lucide-react';
 import { useState } from 'react';
-import { Link, useParams } from 'react-router-dom';
-import { DocumentList } from '../../components/Documents.jsx';
+import { Link, useNavigate, useParams } from 'react-router-dom';
+import { DocumentList, DocumentUpload } from '../../components/Documents.jsx';
 import { Dashboard } from '../../components/Layout.jsx';
 import { CoverageMap } from '../../components/maps.jsx';
 import { describe } from '../../components/order.jsx';
 import { Badge, Button, DemoBadge, Empty, Field, Loaded, Modal, Note, PageTitle, Pager, Stat, Status, Tabs, TestBadge, TrendChart, useAction, WaterClass } from '../../components/ui.jsx';
-import { useData } from '../../context/index.jsx';
+import { useData, useToast } from '../../context/index.jsx';
+import { SupplierForm } from '../Auth.jsx';
 import { api } from '../../lib/api.js';
 import { dateOnly, dateTime, isOpen, label, litres, plural, rupees } from '../../lib/format.js';
 
@@ -46,9 +47,16 @@ export function AdminOverview() {
 
 export function AdminSuppliers() {
   const { f, state, filter, pager } = useList('/admin/suppliers', { status: 'pending' });
-  return <><PageTitle action={<Search placeholder="Name or phone" onSearch={(q) => filter({ q, status: undefined })} />}>Suppliers</PageTitle>
+  return <><PageTitle action={<div className="flex flex-wrap gap-2"><Search placeholder="Name or phone" onSearch={(q) => filter({ q, status: undefined })} /><Button to="/admin/suppliers/new"><Plus size={18} />Add supplier</Button></div>}>Suppliers</PageTitle>
     <Tabs label="Status" value={f.status ?? ''} onChange={(s) => filter({ status: s || undefined })} options={[['pending', 'To review'], ['approved', 'Approved'], ['suspended', 'Suspended'], ['rejected', 'Rejected'], ['', 'All']]} />
     <div className="mt-5"><Loaded state={state} empty={<Empty title="No suppliers here" />}>{(d) => <Table head={['Business', 'Services', 'Status', 'Applied', 'Still to verify']}>{d.items.map((s) => <tr key={s._id}><td><Link to={`/admin/suppliers/${s._id}`} className="font-semibold text-brand hover:underline">{s.businessName}</Link> <DemoBadge show={s.isDemo} /><span className="block text-sm text-soft">{s.ownerName}, {s.locality}</span></td><td>{[s.services.drinkingWater && 'Water', s.services.tankerWater && 'Tankers'].filter(Boolean).join(', ')}</td><td><Status value={s.status} /></td><td className="whitespace-nowrap">{dateOnly(s.createdAt)}</td><td>{s.missingDocuments.map((m) => m.label).join(', ') || 'Nothing'}</td></tr>)}</Table>}</Loaded>{pager}</div></>;
+}
+
+export function AdminNewSupplier() {
+  const navigate = useNavigate();
+  const toast = useToast();
+  return <><PageTitle sub="Creates their sign-in and business record. Then add their documents and verify them, as for any other supplier.">Add a supplier</PageTitle>
+    <div className="card max-w-2xl p-5"><SupplierForm byAdmin onSubmit={async (body) => { const s = await api.post('/admin/suppliers', body); toast('Supplier added. Upload their documents next.', 'success'); navigate(`/admin/suppliers/${s._id}`, { replace: true }); }} /></div></>;
 }
 
 export function AdminSupplier() {
@@ -65,7 +73,7 @@ export function AdminSupplier() {
     {s.missingDocuments.length > 0 && <Note tone="amber" className="mb-5">Cannot be approved until these are verified: {s.missingDocuments.map((m) => m.label).join(', ')}</Note>}
     {s.statusReason && <Note className="mb-5">{s.statusReason}</Note>}
     <div className="grid gap-6 lg:grid-cols-2">
-      <section className="card p-5"><h2 className="mb-2 text-lg font-bold">Documents</h2><p className="mb-2 text-sm text-soft">Check each number on the issuing authority's own website before you verify it.</p><DocumentList documents={s.documents} onReview={async (docId, body) => { await api.post(`/admin/suppliers/${id}/documents/${docId}`, body); await state.reload(); }} /></section>
+      <section className="card p-5"><h2 className="mb-2 text-lg font-bold">Documents</h2><p className="mb-2 text-sm text-soft">Check each number on the issuing authority's own website before you verify it.</p><DocumentList documents={s.documents} onReview={async (docId, body) => { await api.post(`/admin/suppliers/${id}/documents/${docId}`, body); await state.reload(); }} /><details className="mt-4"><summary className="font-semibold text-brand">Upload a document for this supplier</summary><div className="mt-3"><DocumentUpload url={`/admin/suppliers/${id}/documents`} types={[...new Set([...s.missingDocuments.map((m) => m.type), 'identity_proof', 'business_registration', 'fssai_licence', 'gst_certificate', 'other'])]} onDone={() => state.reload()} /></div></details></section>
       <div className="space-y-6"><section className="card p-5 text-[15px]"><h2 className="mb-2 text-lg font-bold">Business</h2><p>{s.address}</p><p>{s.phone}, {s.email}</p><p>Delivers up to {s.serviceRadiusKm} km</p></section><CoverageMap suppliers={[s]} /></div>
     </div>
     {s.tankers.length > 0 && <section className="mt-6"><h2 className="mb-3 text-lg font-bold">Tankers</h2><ul className="card divide-y divide-line">{s.tankers.map((t) => <li key={t._id} className="flex items-center justify-between p-4"><span><b>{t.registrationNumber}</b>, {litres(t.capacityLitres)}</span><Status value={t.status} /></li>)}</ul></section>}

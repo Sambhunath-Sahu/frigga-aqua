@@ -20,13 +20,14 @@ export const place = (s) => [...new Set([s.locality, s.city, s.state])].filter(B
 
 export default function Suppliers() {
   const { location, openPicker } = useDeliveryLocation();
+  const { user } = useAuth();
   const state = useData(() => api.get('/suppliers', { lat: location.lat, lng: location.lng }), [location?.lat, location?.lng], { enabled: Boolean(location) });
   const [sort, setSort] = useState('near');
   const [min, setMin] = useState(0);
   const view = (list) => list.filter((s) => !min || (s.ratingCount && s.ratingAvg >= min)).sort((a, b) => (sort === 'rating' ? b.ratingAvg - a.ratingAvg : a.distanceKm - b.distanceKm));
   return (
     <div className="wrap py-8">
-      <PageTitle sub="Each circle is the area a supplier has chosen to serve.">Suppliers near you</PageTitle>
+      <PageTitle sub="Each circle is the area a supplier has chosen to serve." action={!user && <Button variant="secondary" to="/become-a-supplier">Become a supplier</Button>}>Suppliers near you</PageTitle>
       {location && <div className="mb-5 grid max-w-xl gap-3 sm:grid-cols-2"><select className="input" aria-label="Sort by" value={sort} onChange={(e) => setSort(e.target.value)}><option value="near">Nearest first</option><option value="rating">Highest rated</option></select><select className="input" aria-label="Customer rating" value={min} onChange={(e) => setMin(Number(e.target.value))}><option value={0}>Any rating</option><option value={4.5}>4.5 stars and up</option><option value={4}>4 stars and up</option><option value={3}>3 stars and up</option></select></div>}
       {!location ? <Empty title="Where should we look?" action={<Button onClick={openPicker}>Set location</Button>} /> : (
         <Loaded state={state} empty={<NoneHere title="No suppliers cover this address yet" />}>

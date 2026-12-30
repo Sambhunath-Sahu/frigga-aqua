@@ -25,6 +25,8 @@ Ordering water in an Indian city means calling several suppliers, not knowing th
 - **All of India:** pick any of the 28 states and 8 union territories, or use GPS, a search or a pin. Suppliers appear only where their own delivery radius reaches
 - **Ratings:** one per completed delivery, with a score breakdown, a minimum-rating filter and sorting by rating
 
+- **Payment:** UPI, credit card, debit card, net banking and wallets through Razorpay, once its keys are set. Pay on delivery in cash, or by scanning the supplier's own UPI code
+
 ## AI development experience
 
 **Claude (Anthropic)** wrote the application code, tests and first draft of this documentation from Sambhunath's requirements. The early commits carry that authorship.
@@ -63,7 +65,7 @@ Payment, email and file storage switch on when you add their keys. Without keys 
 ## Tests
 
 ```bash
-cd server && npm test                # 136 API, database, security and concurrency tests
+cd server && npm test                # 138 API, database, security and concurrency tests
 cd client && npm test                # 3 unit tests
 cd client && npm run build && cd ../e2e && npm install && npx playwright install chromium && npm test   # 11 browser tests
 ```

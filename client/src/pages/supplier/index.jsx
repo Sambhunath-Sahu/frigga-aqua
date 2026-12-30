@@ -235,8 +235,8 @@ function BusinessForm({ p, onSaved }) {
   const { states } = useConfig();
   const toast = useToast();
   const [lng, lat] = p.location.coordinates;
-  const f = useForm({ businessName: p.businessName, address: p.address, locality: p.locality, ...placeAt(states, { city: p.city, state: p.state }, { lat, lng }), serviceRadiusKm: p.serviceRadiusKm, prepMinutes: p.prepMinutes, fee: fromPaise(p.deliveryFeePaise), free: fromPaise(p.freeDeliveryAbovePaise), codSupported: p.codSupported, ...p.services, point: { lat, lng } }, async (v) => {
-    await api.patch('/supplier/profile', { businessName: v.businessName, address: v.address, locality: v.locality, city: v.city, state: v.state, serviceRadiusKm: Number(v.serviceRadiusKm), prepMinutes: Number(v.prepMinutes), deliveryFeePaise: toPaise(v.fee), freeDeliveryAbovePaise: v.free === '' ? null : toPaise(v.free), codSupported: v.codSupported, services: { drinkingWater: v.drinkingWater, tankerWater: v.tankerWater }, lat: v.point.lat, lng: v.point.lng });
+  const f = useForm({ businessName: p.businessName, address: p.address, locality: p.locality, ...placeAt(states, { city: p.city, state: p.state }, { lat, lng }), serviceRadiusKm: p.serviceRadiusKm, prepMinutes: p.prepMinutes, fee: fromPaise(p.deliveryFeePaise), free: fromPaise(p.freeDeliveryAbovePaise), codSupported: p.codSupported, upiId: p.upiId ?? '', ...p.services, point: { lat, lng } }, async (v) => {
+    await api.patch('/supplier/profile', { businessName: v.businessName, address: v.address, locality: v.locality, city: v.city, state: v.state, serviceRadiusKm: Number(v.serviceRadiusKm), prepMinutes: Number(v.prepMinutes), deliveryFeePaise: toPaise(v.fee), freeDeliveryAbovePaise: v.free === '' ? null : toPaise(v.free), codSupported: v.codSupported, upiId: v.upiId.trim(), services: { drinkingWater: v.drinkingWater, tankerWater: v.tankerWater }, lat: v.point.lat, lng: v.point.lng });
     toast('Business details saved', 'success'); onSaved();
   }, { draft: 'business' });
   return (
@@ -246,8 +246,9 @@ function BusinessForm({ p, onSaved }) {
         <Field label="Address" error={f.errors.address} className="sm:col-span-2"><input required {...f.bind('address')} /></Field>
         <Field label="Delivery radius in km"><input type="number" min="1" max="40" required {...f.bind('serviceRadiusKm')} /></Field><Field label="Minutes to prepare an order" hint="Used in the customer's estimate"><input type="number" min="5" max="240" required {...f.bind('prepMinutes')} /></Field>
         <Field label="Delivery fee in ₹, water orders"><input type="number" min="0" step="0.01" {...f.bind('fee')} /></Field><Field label="Free delivery above ₹" hint="Leave empty to always charge the fee"><input type="number" min="0" step="0.01" {...f.bind('free')} /></Field>
+        <Field label="Your UPI ID (optional)" hint="Customers can pay you by Google Pay, PhonePe or any UPI app at the door. Check it carefully: the money goes straight there." error={f.errors.upiId} className="sm:col-span-2"><input placeholder="name@bank" autoCapitalize="none" {...f.bind('upiId')} /></Field>
       </div>
-      <div className="space-y-2"><Check {...f.bindCheck('drinkingWater')}>Drinking water</Check><Check {...f.bindCheck('tankerWater')}>Water tankers</Check><Check {...f.bindCheck('codSupported')}>Accept cash on delivery</Check></div>
+      <div className="space-y-2"><Check {...f.bindCheck('drinkingWater')}>Drinking water</Check><Check {...f.bindCheck('tankerWater')}>Water tankers</Check><Check {...f.bindCheck('codSupported')}>Accept payment on delivery</Check></div>
       <PointPicker value={f.values.point} onChange={(point) => f.setValues((v) => placeAt(states, v, point))} />
       <FormError>{f.errors.form}</FormError><Button type="submit" busy={f.busy}>Save details</Button>
     </form>

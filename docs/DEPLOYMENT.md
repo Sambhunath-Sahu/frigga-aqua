@@ -84,7 +84,7 @@ Rate limits need the visitor's real address. Open the live site, find your reque
 
 **Test mode**
 1. In the Razorpay dashboard's test mode, create API keys and set `RAZORPAY_KEY_ID` and `RAZORPAY_KEY_SECRET`.
-2. Add a webhook to `https://<service>.onrender.com/api/webhooks/razorpay` for `payment.authorized`, `payment.captured`, `payment.failed`, `order.paid`, `refund.processed` and `refund.failed`. Put its secret in `RAZORPAY_WEBHOOK_SECRET`.
+2. Add a webhook to `https://<service>.onrender.com/api/webhooks/razorpay` for `payment.authorized`, `payment.captured`, `payment.failed`, `order.paid`, `refund.processed` and `refund.failed`. Put its secret in `RAZORPAY_WEBHOOK_SECRET`. The webhook is optional in test mode and required for live keys.
 3. Pay with a Razorpay test card. Then cancel an order and check the refund. Then pay and close the tab at once: the webhook should still confirm the order.
 
 **Going live**

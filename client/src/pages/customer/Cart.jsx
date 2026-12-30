@@ -30,14 +30,14 @@ export default function Cart() {
             </li>))}
           </ul>
           <AddressChoice value={addressId} onChange={setAddressId} />
-          <PaymentChoice value={payment} onChange={setPayment} cod={cart.supplier?.codSupported} />
+          <PaymentChoice value={payment} onChange={setPayment} cod={cart.supplier?.codSupported} upiAtDoor={cart.supplier?.upiAtDoor} />
         </div>
         <aside className="card h-fit space-y-3 bg-mist p-5 lg:sticky lg:top-24">
           <h2 className="text-lg font-bold">Summary</h2>
           <dl className="space-y-1.5"><div className="flex justify-between"><dt>Items</dt><dd className="tabular-nums">{rupees(cart.itemsPaise)}</dd></div><div className="flex justify-between"><dt>Delivery</dt><dd className="tabular-nums">{cart.deliveryPaise ? rupees(cart.deliveryPaise) : 'Free'}</dd></div><div className="flex justify-between border-t border-line pt-2 text-lg font-bold"><dt>Total</dt><dd className="tabular-nums">{rupees(cart.totalPaise)}</dd></div></dl>
           {!addressId && <Note>Add a delivery address to continue.</Note>}
           {errorNode}
-          <Button className="w-full" busy={busy} disabled={!addressId || !payment || problem} onClick={() => place({ addressId, paymentMethod: payment, expectedTotalPaise: cart.totalPaise }, reload)}>{payment === 'online' ? 'Continue to payment' : 'Place order'}</Button>
+          <Button className="w-full" busy={busy} disabled={!addressId || !payment || problem} onClick={() => place({ addressId, choice: payment, expectedTotalPaise: cart.totalPaise }, reload)}>{payment && payment !== 'cod' ? 'Continue to payment' : 'Place order'}</Button>
           <p className="text-sm text-soft">You can cancel free of charge until the supplier starts preparing your order.</p>
         </aside>
       </div>

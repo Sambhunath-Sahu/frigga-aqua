@@ -12,16 +12,21 @@ function loadCheckout() {
   return loading;
 }
 
+const INSTRUMENT = { upi: { method: 'upi' }, credit: { method: 'card', types: ['credit'] }, debit: { method: 'card', types: ['debit'] }, netbanking: { method: 'netbanking' }, wallet: { method: 'wallet' } };
+const TITLE = { upi: 'Pay by UPI', credit: 'Pay by credit card', debit: 'Pay by debit card', netbanking: 'Pay by net banking', wallet: 'Pay by wallet' };
+/** Puts the customer's choice first. The other methods stay below it, in case their account does not offer it. */
+const display = (choice) => (INSTRUMENT[choice] ? { config: { display: { blocks: { chosen: { name: TITLE[choice], instruments: [INSTRUMENT[choice]] } }, sequence: ['block.chosen'], preferences: { show_default_blocks: true } } } } : {});
+
 /**
  * Opens Razorpay Checkout. Resolves to "paid" only after our own server has verified the payment, and
  * to "dismissed" if the customer closes it. The browser's word alone never marks anything as paid.
  */
-export async function payWithRazorpay(checkout) {
+export async function payWithRazorpay(checkout, choice) {
   await loadCheckout();
   return new Promise((resolve, reject) => {
     const rzp = new window.Razorpay({
       key: checkout.keyId, order_id: checkout.gatewayOrderId, amount: checkout.amountPaise, currency: checkout.currency,
-      name: 'Frigga Aqua', description: `${checkout.mode === 'test' ? 'TEST ' : ''}Order ${checkout.targetNumber}`, prefill: checkout.prefill, theme: { color: '#0369a1' },
+      name: 'Frigga Aqua', description: `${checkout.mode === 'test' ? 'TEST ' : ''}Order ${checkout.targetNumber}`, prefill: checkout.prefill, theme: { color: '#0369a1' }, ...display(choice),
       handler: (r) => api.post('/customer/payments/verify', {
         gatewayOrderId: r.razorpay_order_id, gatewayPaymentId: r.razorpay_payment_id, signature: r.razorpay_signature,
       }).then(() => resolve('paid'), reject),

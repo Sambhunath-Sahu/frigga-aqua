@@ -17,6 +17,7 @@ const schema = new mongoose.Schema({
   },
   serviceRadiusKm: { type: Number, min: 1, max: 40, required: true },
   codSupported: { type: Boolean, default: true },
+  upiId: { type: String, trim: true, lowercase: true }, // the supplier's own, for payment at the door
   acceptingOrders: { type: Boolean, default: true },
   prepMinutes: { type: Number, min: 5, max: 240, default: 20 },
   deliveryFeePaise: paise({ default: 0 }),

@@ -199,7 +199,9 @@ test('a tanker needs the non-potable acknowledgement, then is paid online', asyn
   await expect(customer.getByText('Non-potable, not for drinking')).toBeVisible();
   await shot(customer, '05-tankers');
   await customer.getByRole('button', { name: 'Book', exact: true }).click();
-  await customer.getByLabel(/Pay online/).check();
+  await expect(customer.getByLabel(/Credit card/)).toBeEnabled();
+  await expect(customer.getByLabel(/Debit card/)).toBeEnabled();
+  await customer.getByLabel(/Google Pay, PhonePe/).check();
   await expect(customer.getByRole('button', { name: 'Continue to payment' })).toBeDisabled();
   await customer.getByLabel(/not for drinking or cooking/).check();
   await customer.getByRole('button', { name: 'Continue to payment' }).click();
@@ -346,4 +348,52 @@ test('real mode shows no demo wording anywhere', async () => {
     await expect(customer.locator('main h1').first()).toBeVisible();
     await expect(customer.getByText(/demo|sample/i)).toHaveCount(0);
   }
+});
+
+test('a customer can scan the supplier UPI code at the door, once the order is accepted', async () => {
+  await supplier.goto('/supplier/profile');
+  await supplier.getByLabel('Your UPI ID (optional)').fill('not a upi id');
+  await supplier.getByRole('button', { name: 'Save details' }).click();
+  await expect(supplier.getByText('Enter a UPI ID like name@bank').first()).toBeVisible();
+  await supplier.getByLabel('Your UPI ID (optional)').fill('testwater@okbank');
+  await supplier.getByRole('button', { name: 'Save details' }).click();
+  await expect(supplier.getByText('Business details saved')).toBeVisible();
+  await customer.goto('/cart');
+  await customer.getByLabel(/UPI at your door/).check();
+  await shot(customer, '12-payment-choices');
+  await customer.getByRole('button', { name: 'Place order' }).click();
+  await expect(customer.getByRole('heading', { name: 'Water order' })).toBeVisible();
+  await expect(customer.getByText('testwater@okbank')).toHaveCount(0);
+  await supplier.goto('/supplier/orders');
+  await supplier.getByRole('button', { name: 'Accept' }).click();
+  await expect(customer.getByText('testwater@okbank')).toBeVisible();
+  await expect(customer.getByRole('img', { name: /UPI code to pay/ })).toBeVisible();
+  await shot(customer, '13-upi-at-door');
+});
+
+test('an admin adds a supplier, uploads their papers and approves them', async () => {
+  await admin.goto('/admin/suppliers');
+  await admin.getByRole('link', { name: 'Add supplier' }).click();
+  for (const [name, value] of [['Owner name', 'Meena Iyer'], ['Business name', `Office Added ${run}`], ['Email', `o${run}@e2e.test`], ['Mobile number', `96${run}3`], ['First password', PASSWORD], ['Business address', '4 Market Road'], ['Locality', 'Indiranagar']]) await admin.getByLabel(name, { exact: true }).fill(value);
+  await admin.getByLabel(/^Drinking water in sealed/).check();
+  await admin.getByRole('button', { name: 'Use my current location' }).click();
+  await expect(admin.getByLabel('City or town')).toHaveValue('Bengaluru');
+  await admin.getByRole('button', { name: 'Add supplier' }).click();
+  await expect(admin.getByText('Upload a document for this supplier')).toBeVisible();
+  await admin.getByText('Upload a document for this supplier').click();
+  for (const type of ['Owner identity proof', 'Business registration or trade licence', 'FSSAI licence or registration']) await upload(admin.locator('main'), type);
+  for (let left = 3; left > 0; left -= 1) {
+    await admin.getByRole('button', { name: 'Verify', exact: true }).first().click();
+    await expect(admin.getByRole('button', { name: 'Verify', exact: true })).toHaveCount(left - 1);
+  }
+  await admin.getByRole('button', { name: 'Approve' }).click();
+  await expect(admin.getByRole('button', { name: 'Suspend' })).toBeVisible();
+});
+
+test('a new visitor can find how to become a supplier', async ({ browser }) => {
+  const visitor = await person(browser, { viewport: { width: 390, height: 800 } });
+  await visitor.goto('/register');
+  await visitor.getByRole('group', { name: 'Account type' }).getByRole('link', { name: /Supplier/ }).click();
+  await expect(visitor.getByRole('heading', { name: 'Become a supplier' })).toBeVisible();
+  await visitor.context().close();
 });

@@ -47,14 +47,19 @@ export async function registerCustomer({ name, email, phone, password }) {
   return startSession(user);
 }
 
-export async function registerSupplier({ password, lat, lng, ownerName, email, phone, ...business }) {
+/** Creates a supplier and its owner's sign-in. Used by the public form and by admins, and always starts as pending. */
+export async function createSupplier({ password, lat, lng, ownerName, email, phone, ...business }) {
   await assertUnique({ email, phone });
   const passwordHash = await hashPassword(password);
-  const user = await inTransaction(async (session) => {
+  return inTransaction(async (session) => {
     const [u] = await User.create([{ name: ownerName, email, phone, passwordHash, role: 'supplier' }], { session });
-    await Supplier.create([{ ...business, owner: u._id, ownerName, email, phone, location: toPoint({ lat, lng }) }], { session });
-    return u;
+    const [supplier] = await Supplier.create([{ ...business, owner: u._id, ownerName, email, phone, location: toPoint({ lat, lng }) }], { session });
+    return { user: u, supplier };
   });
+}
+
+export async function registerSupplier(body) {
+  const { user, supplier: business } = await createSupplier(body);
   await sendVerification(user);
   await notifyAdmins({
     type: 'supplier_application', title: 'New supplier application', email: true,

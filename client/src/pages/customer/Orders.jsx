@@ -2,6 +2,7 @@ import { Phone, Star } from 'lucide-react';
 import { useState } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { TrackMap } from '../../components/maps.jsx';
+import { UpiAtDoor } from '../../components/Checkout.jsx';
 import { AddressText, CallLink, describe, Tracker } from '../../components/order.jsx';
 import { Button, Empty, Field, FormError, Loaded, Modal, Note, PageTitle, Pager, Stars, Status, Tabs, TestBadge, useAction, useForm, WaterClass } from '../../components/ui.jsx';
 import { place } from '../Suppliers.jsx';
@@ -71,6 +72,7 @@ export function OrderDetail() {
               {o.tracking && <section className="card space-y-3 p-5"><h2 className="text-lg font-bold">Live location</h2>
                 <p className="text-[15px]">{o.tracking.stale ? <>Last seen <b>{o.tracking.distanceKm} km</b> away at {timeOnly(o.tracking.at)}. The driver's phone has not updated since.</> : <><b>{o.tracking.distanceKm} km</b> from your address{o.tracking.eta && <>, about <b>{eta(o.tracking.eta)}</b> away</>}. Updated {timeOnly(o.tracking.at)}.</>}</p>
                 <TrackMap driver={o.tracking} home={{ lat: o.address.location.coordinates[1], lng: o.address.location.coordinates[0] }} /><p className="text-sm text-soft">Distance is in a straight line. The time allows for roads and traffic, but is an estimate.</p></section>}
+              {o.payment.status === 'cod_due' && o.supplier.upiId && !['PENDING'].includes(o.status) && <UpiAtDoor order={o} upiId={o.supplier.upiId} name={o.supplier.businessName} />}
               {!o.tracking && ['DISPATCHED', 'OUT_FOR_DELIVERY'].includes(o.status) && <Note>On the way. The live map appears here when the driver shares their location.</Note>}
               {o.driver?.name && isOpen(o.status) && <section className="card flex items-center justify-between p-4"><span><span className="block text-sm text-soft">Driver</span><b>{o.driver.name}</b></span><CallLink phone={o.driver.phone} className="flex items-center gap-2 rounded-lg bg-mist px-3 py-2 font-semibold text-brand"><Phone size={16} />Call</CallLink></section>}
               {o.status === 'DELIVERED' && <section className="card p-5"><h2 className="mb-2 font-bold">{o.review ? 'Your rating' : 'Rate the supplier'}</h2>{o.review ? <><Stars value={o.review.rating} size={22} />{o.review.comment && <p className="mt-1">{o.review.comment}</p>}</> : <ReviewForm url={url} onDone={state.reload} />}</section>}

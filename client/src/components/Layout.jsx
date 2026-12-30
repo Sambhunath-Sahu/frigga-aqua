@@ -82,7 +82,7 @@ export function Layout() {
   const navigate = useNavigate();
   useEffect(() => { setMenu(false); window.scrollTo(0, 0); }, [pathname]);
   const isStaff = user && user.role !== 'customer';
-  const links = isStaff ? [] : [['/water', 'Drinking water'], ['/tankers', 'Water tankers'], ['/suppliers', 'Suppliers']];
+  const links = isStaff ? [] : [['/water', 'Drinking water'], ['/tankers', 'Water tankers'], ['/suppliers', 'Suppliers'], ...(user ? [] : [['/become-a-supplier', 'Become a supplier']])];
   const signOut = async () => { await logout().catch(() => {}); navigate('/'); };
   const navClass = ({ isActive }) => `rounded-lg px-3 py-2 font-semibold ${isActive ? 'text-brand' : 'hover:text-brand'}`;
 

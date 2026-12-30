@@ -32,7 +32,7 @@ function BookDialog({ tanker: t, usage, startsAt, onClose, onTaken }) {
       <div className="space-y-5">
         <div className="flex flex-wrap items-center gap-2"><WaterClass potable={potable} /><span className="text-sm">{label(t.waterSource)}: {t.waterSourceDetails}</span></div>
         <AddressChoice value={addressId} onChange={setAddressId} />
-        <PaymentChoice value={payment} onChange={setPayment} cod={t.supplier.codSupported} />
+        <PaymentChoice value={payment} onChange={setPayment} cod={t.supplier.codSupported} upiAtDoor={t.supplier.upiAtDoor} />
         {!potable && <Note tone="amber"><Check checked={ack} onChange={(e) => setAck(e.target.checked)}>I understand this water is not for drinking or cooking.</Check></Note>}
         {quote.error && <Note tone="red">{quote.error.message}</Note>}
         {address && quote.data && !hit && <Note tone="red">This tanker cannot serve that address at this time. Choose another address or tanker.</Note>}
@@ -44,8 +44,8 @@ function BookDialog({ tanker: t, usage, startsAt, onClose, onTaken }) {
         </dl>}
         {errorNode}
         <Button className="w-full" busy={busy} disabled={!hit || !payment || (!potable && !ack)} onClick={() => place({
-          tankerId: t._id, addressId, usage, startsAt, paymentMethod: payment, expectedTotalPaise: hit.price.totalPaise, acknowledgeNonPotable: ack,
-        }, (e) => { quote.reload(); if (e.code === 'SLOT_TAKEN') onTaken(); })}>{payment === 'online' ? 'Continue to payment' : 'Confirm booking'}</Button>
+          tankerId: t._id, addressId, usage, startsAt, choice: payment, expectedTotalPaise: hit.price.totalPaise, acknowledgeNonPotable: ack,
+        }, (e) => { quote.reload(); if (e.code === 'SLOT_TAKEN') onTaken(); })}>{payment && payment !== 'cod' ? 'Continue to payment' : 'Confirm booking'}</Button>
       </div>
     </Modal>
   );

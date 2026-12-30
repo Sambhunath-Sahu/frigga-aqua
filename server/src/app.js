@@ -26,7 +26,7 @@ export function createApp() {
 
   // Registered before express.json(): the signature covers the exact bytes Razorpay sent.
   app.post('/api/webhooks/razorpay', express.raw({ type: '*/*', limit: '500kb' }), async (req, res) => {
-    if (!env.paymentsConfigured || !webhookSignatureValid(req.body, req.get('X-Razorpay-Signature'))) {
+    if (!env.paymentsConfigured || !env.RAZORPAY_WEBHOOK_SECRET || !webhookSignatureValid(req.body, req.get('X-Razorpay-Signature'))) {
       return res.status(400).json({ success: false, error: { code: 'INVALID_SIGNATURE', message: 'Invalid signature' } });
     }
     // An error here returns a 5xx on purpose: Razorpay retries, and the handler is safe to repeat.

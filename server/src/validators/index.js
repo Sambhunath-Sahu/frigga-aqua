@@ -103,6 +103,7 @@ export const supplierProfile = {
   body: z.object({
     businessName: text(120, 2), address: text(300, 5), ...place, ...coord,
     serviceRadiusKm: z.number().min(1).max(40), services: supplierBusiness.services, codSupported: z.boolean(), acceptingOrders: z.boolean(),
+    upiId: z.union([z.literal(''), z.string().trim().toLowerCase().regex(/^[a-z0-9._-]{2,64}@[a-z][a-z0-9]{1,63}$/, 'Enter a UPI ID like name@bank')]),
     prepMinutes: z.number().int().min(5).max(240), deliveryFeePaise: paise, freeDeliveryAbovePaise: paise.nullable(),
   }).partial().refine((b) => (b.lat === undefined) === (b.lng === undefined), 'Send both latitude and longitude')
     .refine((b) => b.lat === undefined || inOperatingArea(b), 'We only deliver within India'),

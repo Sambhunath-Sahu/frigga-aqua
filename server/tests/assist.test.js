@@ -198,3 +198,26 @@ describe('running for real', () => {
     expect(res.body.data.distanceKm).toBeGreaterThan(40);
   });
 });
+
+describe('UPI at the door and suppliers added by admins', () => {
+  test('the UPI ID is checked, and shown only to the customer of an accepted order', async () => {
+    const adm = await t.admin();
+    const sup = await t.approvedSupplier(adm);
+    expect((await sup.patch('/api/supplier/profile').send({ upiId: 'javascript:alert(1)' })).status).toBe(400);
+    expect((await sup.patch('/api/supplier/profile').send({ upiId: 'Water@OkBank' })).body.data.upiId).toBe('water@okbank');
+    const card = (await t.api.get(`/api/suppliers/${sup.id}`)).body.data;
+    expect(card.upiAtDoor).toBe(true);
+    expect(JSON.stringify(card)).not.toContain('water@okbank');
+  });
+
+  test('only an admin can add a supplier, who still needs verified documents', async () => {
+    const adm = await t.admin();
+    const body = t.supplierBody({ businessName: 'Office Added' });
+    expect((await (await t.customer()).post('/api/admin/suppliers').send(body)).status).toBe(403);
+    const added = await adm.post('/api/admin/suppliers').send(body);
+    expect(added.status).toBe(201);
+    expect(added.body.data).toMatchObject({ status: 'pending', businessName: 'Office Added' });
+    expect((await adm.post(`/api/admin/suppliers/${added.body.data._id}/decision`).send({ status: 'approved' })).status).toBe(409);
+    expect((await t.api.post('/api/auth/login').send({ email: body.email, password: body.password })).body.data.user.role).toBe('supplier');
+  });
+});
