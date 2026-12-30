@@ -37,8 +37,8 @@ Server coverage is about 90% of lines. The least covered file is `storage.servic
 
 ## Not tested
 
-- Real Razorpay, Cloudinary, SMTP and OpenStreetMap. Local stand-ins replaced them.
-- Render, Vercel and Atlas. Nothing has been deployed.
+- Real Razorpay, Cloudinary, SMTP and OpenStreetMap address search. Local stand-ins replaced them.
+- On the live site, only health, page loads, location, product search and signed-out chat were checked. Signed-in ordering and tracking were tested locally.
 - Safari and Firefox, load, screen readers, and a third-party security review.
 - The backup and restore commands.
 - Audit findings remain in Jest's own dependencies. They are used only for testing and are not deployed.

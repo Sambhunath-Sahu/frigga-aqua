@@ -6,7 +6,7 @@
 |---|---|---|
 | ![Home](docs/screenshots/01-home.png) | ![Orders](docs/screenshots/06-supplier-orders.png) | ![Review](docs/screenshots/08-admin-supplier-review.png) |
 
-**Live demo:** not deployed yet. See [Known limitations](#known-limitations).
+**Live demo:** https://frigga-aqua.vercel.app (API health: https://frigga-aqua.vercel.app/api/health). It runs on free hosting, so the first request after a quiet period can take about a minute. Suppliers on it are demo data.
 
 ## The problem
 
@@ -80,7 +80,7 @@ The tests start their own MongoDB. Results are in [docs/TEST_REPORT.md](docs/TES
 
 ## Known limitations
 
-- Razorpay, Cloudinary, SMTP and OpenStreetMap have not been exercised with real accounts. Tests use local stand-ins that speak the same HTTP.
+- Razorpay, Cloudinary and SMTP are not configured on the live demo, so it is cash on delivery only, and they have not been exercised with real accounts. Tests use local stand-ins that speak the same HTTP.
 - Online payments land in your Razorpay account. The app shows what each supplier earned but does not pay them. Split payouts need Razorpay Route.
 - No GST invoices. Prices are shown as the supplier enters them.
 - Live location needs the driver to keep the sharing page open. Browsers stop sending GPS from a closed page or a locked phone.
