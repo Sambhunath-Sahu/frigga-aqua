@@ -9,9 +9,9 @@ import { PointPicker } from './maps.jsx';
 import { Button, Modal, Spinner } from './ui.jsx';
 
 export const Logo = ({ light }) => (
-  <Link to="/" className="flex items-center gap-2.5" aria-label="Frigga Aqua home">
-    <img src="/favicon.svg" alt="" width="36" height="36" className={light ? 'rounded-[9px] ring-1 ring-white/30' : ''} />
-    <span className={`text-xl font-extrabold tracking-tight ${light ? 'text-white' : 'text-deep'}`}>Frigga Aqua</span>
+  <Link to="/" className="flex shrink-0 items-center gap-2" aria-label="Frigga Aqua home">
+    <img src="/favicon.svg" alt="" width="42" height="42" className={light ? 'rounded-lg bg-white p-1' : ''} />
+    <span className={`text-center text-[19px] font-black leading-[0.95] tracking-tight ${light ? 'text-white' : 'text-ink'}`}>FRIGGA<span className={`block text-[15px] tracking-wide ${light ? 'text-sky-300' : 'text-[#1277d6]'}`}>AQUA</span></span>
   </Link>
 );
 
@@ -53,7 +53,6 @@ function Notifications() {
 
 function LocationDialog() {
   const { location, setLocation, picking, closePicker } = useDeliveryLocation();
-  const { localities } = useConfig();
   const { user } = useAuth();
   const [point, setPoint] = useState(location);
   useEffect(() => { if (picking) setPoint(location); }, [picking]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -64,7 +63,7 @@ function LocationDialog() {
       {user?.addresses?.length > 0 && <div className="mb-4 space-y-2">{user.addresses.map((a) => (
         <button key={a._id} type="button" onClick={() => use({ lat: a.location.coordinates[1], lng: a.location.coordinates[0], label: `${a.label}, ${a.locality}` })} className="flex w-full items-start gap-2 rounded-xl border border-line px-3 py-2.5 text-left hover:bg-mist"><MapPin size={18} className="mt-0.5 shrink-0 text-brand" /><span><b>{a.label}</b><span className="block text-sm text-soft">{a.line1}, {a.locality}</span></span></button>
       ))}</div>}
-      <PointPicker value={point} onChange={setPoint} presets={localities} />
+      <PointPicker value={point} onChange={setPoint} browse />
       <Button className="mt-4 w-full" disabled={!point} onClick={() => use(point)}>Deliver here</Button>
     </Modal>
   );
@@ -87,7 +86,7 @@ export function Layout() {
   const navClass = ({ isActive }) => `rounded-lg px-3 py-2 font-semibold ${isActive ? 'text-brand' : 'hover:text-brand'}`;
 
   return (
-    <div className="flex min-h-dvh flex-col">
+    <div className="watermark flex min-h-dvh flex-col">
       <a href="#main" className="sr-only z-50 rounded-lg bg-white p-3 focus:not-sr-only focus:fixed focus:left-3 focus:top-3">Skip to content</a>
       {payments.mode === 'test' && <p className="bg-amber-100 px-4 py-1.5 text-center text-sm font-medium text-amber-950">Payments are in test mode. No real money is charged.</p>}
       {demo && <p className="bg-sky-100 px-4 py-1.5 text-center text-sm font-medium text-deep">Demo site. Suppliers marked "Demo data" are not real, and nothing will be delivered.</p>}
@@ -126,7 +125,7 @@ export function Layout() {
       <Assistant />
       <footer className="mt-16 bg-ink text-sky-100">
         <div className="wrap grid gap-8 py-10 text-[15px] sm:grid-cols-[1.4fr_1fr_1fr]">
-          <div><Logo light /><p className="mt-3 max-w-xs">One Platform. Every Water Need.</p><p className="mt-2 max-w-xs text-sm text-sky-200/80">A Frigga Cloud Labs marketplace. Water is sold and delivered by independent suppliers in Bengaluru.</p></div>
+          <div><Logo light /><p className="mt-3 max-w-xs">One Platform. Every Water Need.</p><p className="mt-2 max-w-xs text-sm text-sky-200/80">A Frigga Cloud Labs marketplace. Water is sold and delivered by independent suppliers across India.</p></div>
           <nav aria-label="Services" className="flex flex-col gap-2"><Link to="/water">Drinking water</Link><Link to="/tankers">Water tankers</Link><Link to="/orders">Track an order</Link><Link to="/become-a-supplier">Become a supplier</Link></nav>
           <nav aria-label="Help and policies" className="flex flex-col gap-2"><Link to="/contact">Contact and support</Link><Link to="/privacy">Privacy policy</Link><Link to="/terms">Terms and conditions</Link><Link to="/refunds">Cancellation and refunds</Link>{support.phone && <a href={`tel:${support.phone}`}>{support.phone}</a>}</nav>
         </div>

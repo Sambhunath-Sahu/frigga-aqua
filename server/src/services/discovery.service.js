@@ -8,7 +8,7 @@ import { complianceCurrent, isPotable } from './compliance.service.js';
 const MAX_RADIUS_KM = 40;
 
 export const supplierCard = (s) => ({
-  _id: s._id, businessName: s.businessName, locality: s.locality, services: s.services,
+  _id: s._id, businessName: s.businessName, locality: s.locality, city: s.city, state: s.state, services: s.services,
   ratingAvg: round1(s.ratingAvg ?? 0), ratingCount: s.ratingCount ?? 0, verified: s.status === 'approved',
   acceptingOrders: s.acceptingOrders, codSupported: s.codSupported, serviceRadiusKm: s.serviceRadiusKm,
   deliveryFeePaise: s.deliveryFeePaise, freeDeliveryAbovePaise: s.freeDeliveryAbovePaise,
@@ -47,8 +47,8 @@ const PRODUCT_SORTS = {
   popular: { soldCount: -1, _id: 1 }, price: { pricePaise: 1, _id: 1 }, price_desc: { pricePaise: -1, _id: 1 }, newest: { createdAt: -1 },
 };
 
-export async function searchProducts({ lat, lng, size, q, supplier, sort, page, limit }) {
-  const nearby = await findNearbySuppliers({ lat, lng, service: 'drinkingWater' });
+export async function searchProducts({ lat, lng, size, q, supplier, minRating, sort, page, limit }) {
+  const nearby = (await findNearbySuppliers({ lat, lng, service: 'drinkingWater' })).filter((s) => !minRating || (s.ratingCount && s.ratingAvg >= minRating));
   const byId = new Map(nearby.map((s) => [String(s._id), s]));
   const ids = supplier ? nearby.filter((s) => String(s._id) === supplier).map((s) => s._id) : nearby.map((s) => s._id);
   const filter = {
@@ -62,8 +62,9 @@ export async function searchProducts({ lat, lng, size, q, supplier, sort, page, 
   };
   const total = await Product.countDocuments(filter);
   let items;
-  if (sort === 'distance') {
-    const order = new Map(ids.map((id, i) => [String(id), i]));
+  if (sort === 'distance' || sort === 'rating') {
+    const ranked = sort === 'rating' ? [...ids].sort((a, b) => byId.get(String(b)).ratingAvg - byId.get(String(a)).ratingAvg) : ids;
+    const order = new Map(ranked.map((id, i) => [String(id), i]));
     const all = await Product.find(filter).lean(); // bounded by the suppliers in reach
     all.sort((a, b) => order.get(String(a.supplier)) - order.get(String(b.supplier)) || a.pricePaise - b.pricePaise);
     items = all.slice((page - 1) * limit, page * limit);
@@ -123,7 +124,7 @@ export const tankerEta = (t, km, supplier) => {
   return { minMinutes: min, maxMinutes: Math.ceil((min * 1.4 + 5) / 5) * 5 };
 };
 
-export async function searchTankers({ lat, lng, capacity, usage, startsAt, potableOnly }) {
+export async function searchTankers({ lat, lng, capacity, usage, startsAt, potableOnly, sort }) {
   const start = resolveStart(startsAt);
   const suppliers = await findNearbySuppliers({ lat, lng, service: 'tankerWater' });
   const byId = new Map(suppliers.map((s) => [String(s._id), s]));
@@ -144,7 +145,7 @@ export async function searchTankers({ lat, lng, capacity, usage, startsAt, potab
       ...tankerCard(t), supplier: supplierCard(s), distanceKm: round1(s.km), price: priceTanker(t, s.km),
       eta: startsAt ? null : tankerEta(t, s.km, s), startsAt: start,
     };
-  }).sort((a, b) => a.price.totalPaise - b.price.totalPaise);
+  }).sort((a, b) => (sort === 'rating' ? b.supplier.ratingAvg - a.supplier.ratingAvg : sort === 'distance' ? a.distanceKm - b.distanceKm : 0) || a.price.totalPaise - b.price.totalPaise);
 }
 
 /** Free and busy buckets for one tanker over the next few days. Shows no customer information. */

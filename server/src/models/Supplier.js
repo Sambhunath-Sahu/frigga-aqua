@@ -1,6 +1,5 @@
 import mongoose from 'mongoose';
-import { LOCALITIES } from '../constants.js';
-import { documentSchema, paise, pointSchema, ref } from './shared.js';
+import { documentSchema, paise, placeFields, pointSchema, ref } from './shared.js';
 
 const schema = new mongoose.Schema({
   owner: ref('User', { required: true, unique: true }),
@@ -9,7 +8,7 @@ const schema = new mongoose.Schema({
   email: { type: String, required: true },
   phone: { type: String, required: true },
   address: { type: String, required: true, trim: true },
-  locality: { type: String, enum: LOCALITIES, required: true },
+  ...placeFields,
   location: { type: pointSchema, required: true },
   businessType: { type: String, enum: ['individual', 'partnership', 'company', 'other'], required: true },
   services: {

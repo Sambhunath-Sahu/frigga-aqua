@@ -110,3 +110,63 @@ test('demo data can be added once', async () => {
   expect(await seedDemo()).toBe(false);
   expect(await t.models.Supplier.countDocuments({ isDemo: true })).toBe(3);
 });
+
+describe('India-wide demo data', () => {
+  let seedIndia;
+  beforeAll(async () => { ({ seedIndia } = await import('../src/demo/india.js')); });
+
+  test('covers all 28 states and 8 union territories', async () => {
+    const { STATES } = await import('../src/geography.js');
+    expect(STATES).toHaveLength(36);
+    expect(new Set(STATES.map((s) => s.code)).size).toBe(36);
+    const { inOperatingArea } = await import('../src/utils/geo.js');
+    expect(STATES.flatMap((s) => s.cities).every(inOperatingArea)).toBe(true);
+  });
+
+  test('adds vendors, deliveries and ratings that agree with each other, once', async () => {
+    const only = ['Lucknow', 'Leh', 'Bengaluru'];
+    expect(await seedIndia({ only })).toBe(3);
+    expect(await seedIndia({ only })).toBe(0);
+    const { Order, Payment, Review, Supplier, TankerBooking } = t.models;
+    const lucknow = await Supplier.find({ city: 'Lucknow' }).lean();
+    expect(lucknow).toHaveLength(5);
+    for (const s of await Supplier.find({ isDemo: true }).lean()) {
+      const reviews = await Review.find({ supplier: s._id }).lean();
+      expect(s.ratingCount).toBe(reviews.length);
+      if (reviews.length) expect(s.ratingAvg).toBeCloseTo(reviews.reduce((n, r) => n + r.rating, 0) / reviews.length, 5);
+      for (const r of reviews) expect(await (r.kind === 'order' ? Order : TankerBooking).exists({ _id: r.target, status: 'DELIVERED', customer: r.customer, supplier: s._id })).toBeTruthy();
+    }
+    const orders = await Order.countDocuments({ supplier: { $in: lucknow.map((s) => s._id) } });
+    const bookings = await TankerBooking.countDocuments({ supplier: { $in: lucknow.map((s) => s._id) } });
+    expect(await Payment.countDocuments({ supplier: { $in: lucknow.map((s) => s._id) } })).toBe(orders + bookings);
+
+    const at = { lat: 26.8467, lng: 80.9462 };
+    const found = (await t.api.get('/api/suppliers').query(at)).body.data;
+    expect(found).toHaveLength(5);
+    expect(found.every((s) => s.state === 'Uttar Pradesh')).toBe(true);
+    const page = (await t.api.get(`/api/suppliers/${found[0]._id}/reviews`)).body;
+    expect(page.meta.breakdown.reduce((n, b) => n + b.count, 0)).toBe(found[0].ratingCount);
+    expect(page.data.every((r) => r.isDemo)).toBe(true);
+    expect((await t.api.get('/api/tankers').query({ ...at, capacity: 5000 })).body.data.length).toBeGreaterThan(0);
+  });
+
+  test('sorts by rating and filters by a minimum rating', async () => {
+    const at = { lat: 26.8467, lng: 80.9462, limit: 50 };
+    const sorted = (await t.api.get('/api/products').query({ ...at, sort: 'rating' })).body.data.map((p) => p.supplier.ratingAvg);
+    expect(sorted).toEqual([...sorted].sort((a, b) => b - a));
+    const best = Math.max(...sorted);
+    const kept = (await t.api.get('/api/products').query({ ...at, minRating: best })).body.data;
+    expect(kept.length).toBeGreaterThan(0);
+    expect(kept.every((p) => p.supplier.ratingAvg >= best)).toBe(true);
+    const few = (await t.api.get('/api/tankers').query({ lat: at.lat, lng: at.lng, sort: 'rating' })).body.data.map((x) => x.supplier.ratingAvg);
+    expect(few).toEqual([...few].sort((a, b) => b - a));
+  });
+
+  test('the main demo customer has a delivery waiting to be rated', async () => {
+    const login = await t.api.post('/api/auth/login').send({ email: 'customer@demo.local', password: 'DemoPass123' });
+    const list = await t.api.get('/api/customer/orders').query({ kind: 'order' }).set('Authorization', `Bearer ${login.body.data.accessToken}`);
+    const waiting = list.body.data.find((o) => o.status === 'DELIVERED' && !o.reviewed);
+    const rated = await t.api.post(`/api/customer/orders/order/${waiting._id}/review`).set('Authorization', `Bearer ${login.body.data.accessToken}`).send({ rating: 5, comment: 'Prompt' });
+    expect(rated.status).toBe(201);
+  });
+});

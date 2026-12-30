@@ -171,9 +171,9 @@ const complaint = () => say('Open the order and choose Raise a complaint. Our te
 const become = () => say('Register your business, upload your documents, and add products or tankers. Customers see you once our team has verified the documents.', [{ label: 'Become a supplier', to: '/become-a-supplier' }]);
 const verified = () => say('Every supplier is checked before customers can see them: identity, business registration, and an FSSAI licence for drinking water. Each tanker also needs its vehicle and civic registration. If a required document expires, the supplier is hidden automatically.', [{ label: 'Suppliers near me', to: '/suppliers' }]);
 const account = () => say('You can change your name, mobile number, addresses and password on your profile page. If you forgot your password, use the reset link on the sign-in page.', [{ label: 'Profile', to: '/profile' }, { label: 'Forgot password', to: '/forgot-password' }]);
-const area = () => say('We serve Bengaluru. Set your exact location and you will see only the suppliers whose delivery area really reaches you.', [{ label: 'Suppliers near me', to: '/suppliers' }]);
+const area = () => say('We work across India, in all 28 states and 8 union territories. Set your exact location and you will see only the suppliers whose delivery area really reaches you.', [{ label: 'Suppliers near me', to: '/suppliers' }]);
 const contact = () => { const c = [env.SUPPORT_EMAIL, env.SUPPORT_PHONE].filter(Boolean); return say(c.length ? `You can reach us at ${c.join(' or ')}.` : 'Our contact details are not published yet. For a problem with an order, raise a complaint from the order page and our team will see it.', [{ label: 'Contact', to: '/contact' }]); };
-const about = () => say('Frigga Aqua connects people in Bengaluru with verified water suppliers. You can order sealed drinking water, book water tankers, and follow each delivery live.', [{ label: 'Drinking water', to: '/water' }, { label: 'Water tankers', to: '/tankers' }]);
+const about = () => say('Frigga Aqua connects people across India with verified water suppliers. You can order sealed drinking water, book water tankers, and follow each delivery live.', [{ label: 'Drinking water', to: '/water' }, { label: 'Water tankers', to: '/tankers' }]);
 const hello = (user) => say(`Hello${user ? ` ${user.name.split(' ')[0]}` : ''}! Ask me where your order is, how long it will take, or about prices, tankers and refunds.`, [], DEFAULT_SUGGESTIONS);
 const thanks = () => say('Happy to help.', [], DEFAULT_SUGGESTIONS);
 
@@ -209,7 +209,7 @@ const INTENTS = [
   [/price|cost|rate|cheap|how much|kitn[ae]|stock|available|bottle|\bcans?\b|\bjar\b|\bbulk\b|\d+\s*(ml|l|lt|ltr|litre|liter)\b|drinking water|buy water|need water/i, products],
   [/password|account|profile|address|phone number|email|log ?in|sign ?in|logout/i, account],
   [/contact|support|customer care|call you|helpline|human|agent/i, contact],
-  [/area|location|city|serve|bengaluru|bangalore|deliver to/i, area],
+  [/area|location|city|state|serve|india|bengaluru|bangalore|deliver to/i, area],
   [/what (is|does).*(frigga|app|this)|about (the )?(app|frigga|you)|who are you|features|what can (you|i)|^help/i, about],
   [/^(hi+|hello|hey|hii+|namaste|good (morning|evening|afternoon))\b/i, hello],
   [/thank|thanks|great|^ok(ay)?\b|dhanyavad|shukriya/i, thanks],

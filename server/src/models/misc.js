@@ -11,6 +11,7 @@ const reviewSchema = new Schema({
   target: { type: Schema.Types.ObjectId, required: true },
   rating: { type: Number, min: 1, max: 5, required: true },
   comment: { type: String, trim: true, maxlength: 1000 },
+  isDemo: Boolean, // sample text written for the demo, and labelled so on screen
 }, { timestamps: true });
 reviewSchema.index({ target: 1 }, { unique: true });
 reviewSchema.index({ supplier: 1, createdAt: -1 });

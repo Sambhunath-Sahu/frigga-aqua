@@ -1,8 +1,9 @@
 import { env } from '../config/env.js';
 import { pingDb } from '../config/db.js';
 import {
-  DOCUMENT_TYPES, LOCALITIES, OPERATING_AREA, PRODUCT_SIZES, REQUIRED_SUPPLIER_DOCS, REQUIRED_TANKER_DOCS, TANKER_CAPACITIES, WATER_SOURCES, WATER_USAGES,
+  DOCUMENT_TYPES, OPERATING_AREA, PRODUCT_SIZES, REQUIRED_SUPPLIER_DOCS, REQUIRED_TANKER_DOCS, TANKER_CAPACITIES, WATER_SOURCES, WATER_USAGES,
 } from '../constants.js';
+import { STATES } from '../geography.js';
 import { FileAsset, Product, Review, Supplier, Tanker } from '../models/index.js';
 import * as discovery from '../services/discovery.service.js';
 import { searchAddress } from '../services/geo.service.js';
@@ -21,7 +22,7 @@ export async function health(req, res) {
 
 /** Public settings the frontend needs, including which integrations are really switched on. */
 export const config = async (req, res) => ok(res, {
-  localities: LOCALITIES, operatingArea: OPERATING_AREA, productSizes: PRODUCT_SIZES, tankerCapacities: TANKER_CAPACITIES,
+  states: STATES, operatingArea: OPERATING_AREA, productSizes: PRODUCT_SIZES, tankerCapacities: TANKER_CAPACITIES,
   waterUsages: WATER_USAGES, waterSources: WATER_SOURCES, documentTypes: DOCUMENT_TYPES,
   requiredDocuments: { supplier: REQUIRED_SUPPLIER_DOCS, tanker: REQUIRED_TANKER_DOCS },
   payments: { online: env.paymentsConfigured, mode: env.paymentMode }, email: env.emailConfigured, demo: env.DEMO_MODE, requireEmailVerification: env.REQUIRE_EMAIL_VERIFICATION,
@@ -51,8 +52,10 @@ export async function supplierDetail(req, res) {
 export async function supplierReviews(req, res) {
   const s = await publicSupplier(req.valid.params.id);
   const { items, meta } = await paginate(Review, { supplier: s._id }, { ...req.valid.query, populate: [{ path: 'customer', select: 'name' }] });
+  // How many customers gave each score, five stars first.
+  const counts = new Map((await Review.aggregate([{ $match: { supplier: s._id } }, { $group: { _id: '$rating', n: { $sum: 1 } } }])).map((c) => [c._id, c.n]));
   // First name only: a public review should not identify the customer.
-  ok(res, items.map((r) => ({ _id: r._id, rating: r.rating, comment: r.comment, createdAt: r.createdAt, by: r.customer?.name.split(' ')[0] })), meta);
+  ok(res, items.map((r) => ({ _id: r._id, rating: r.rating, comment: r.comment, createdAt: r.createdAt, by: r.customer?.name.split(' ')[0], isDemo: r.isDemo })), { ...meta, breakdown: [5, 4, 3, 2, 1].map((n) => ({ rating: n, count: counts.get(n) ?? 0 })) });
 }
 
 export const tankers = async (req, res) => ok(res, await discovery.searchTankers(req.valid.query));

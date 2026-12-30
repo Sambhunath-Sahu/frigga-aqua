@@ -48,11 +48,12 @@ test.afterAll(async () => { await Promise.all([admin, supplier, customer].map((p
 test('a supplier registers and uploads documents', async () => {
   await supplier.goto('/become-a-supplier');
   for (const [name, value] of [['Owner name', 'Ravi Kumar'], ['Business name', BUSINESS], ['Email', `s${run}@e2e.test`], ['Mobile number', `98${run}1`], ['Password', PASSWORD], ['Business address', '1 Depot Road, HSR Layout']]) await supplier.getByLabel(name, { exact: true }).fill(value);
-  await supplier.getByLabel('Locality').selectOption('HSR Layout');
+  await supplier.getByLabel('Locality').fill('HSR Layout');
   await supplier.getByLabel(/^Drinking water in sealed/).check();
   await supplier.getByLabel('Water tankers').check();
   await supplier.getByRole('button', { name: 'Use my current location' }).click();
   await expect(supplier.getByText('Drag the pin')).toBeVisible();
+  await expect(supplier.getByLabel('State or union territory')).toHaveValue('Karnataka'); // worked out from the pin
   await supplier.getByRole('button', { name: 'Register business' }).click();
   await expect(supplier.getByText('waiting for approval')).toBeVisible();
   for (const type of ['Owner identity proof', 'Business registration or trade licence', 'FSSAI licence or registration']) await upload(supplier.locator('main'), type);
@@ -89,7 +90,10 @@ test('the supplier adds a product, a driver and a tanker', async () => {
 test('customers cannot see the supplier before approval', async () => {
   await customer.goto('/');
   await customer.getByRole('button', { name: 'Set location' }).click();
-  await customer.getByRole('dialog').getByRole('button', { name: 'HSR Layout' }).click();
+  await customer.getByRole('dialog').getByLabel('State or union territory').selectOption('Karnataka');
+  await customer.getByRole('dialog').getByLabel('Search for an address').fill('hsr');
+  await customer.getByRole('dialog').getByRole('button', { name: 'Search' }).click();
+  await customer.getByRole('dialog').getByRole('button', { name: /test geocoder/ }).click();
   await customer.getByRole('button', { name: 'Deliver here' }).click();
   await expect(customer.getByText('No drinking water suppliers here yet')).toBeVisible();
 });
@@ -133,7 +137,8 @@ test('a customer signs up and orders water, paying cash', async () => {
   await customer.getByRole('link', { name: 'Cart, 2 items' }).click();
   await customer.getByRole('button', { name: 'Add an address' }).click();
   await customer.getByLabel('Flat, house or building').fill('Flat 12, Lake View');
-  await customer.getByRole('dialog').getByLabel('Locality').selectOption('HSR Layout');
+  await customer.getByRole('dialog').getByLabel('Locality').fill('HSR Layout');
+  await expect(customer.getByRole('dialog').getByLabel('City or town')).toHaveValue('Bengaluru');
   await customer.getByLabel('PIN code').fill('560102');
   await customer.getByRole('button', { name: 'Save address' }).click();
   await customer.getByLabel('Cash on delivery').check();

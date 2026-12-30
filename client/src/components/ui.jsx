@@ -52,6 +52,17 @@ export const Rating = ({ avg, count }) => (count
   ? <span className="inline-flex items-center gap-1 text-sm font-semibold"><Star size={15} className="fill-amber-400 text-amber-400" />{Number(avg).toFixed(1)}<span className="font-normal text-soft">({count})</span></span>
   : <span className="text-sm text-soft">No ratings yet</span>);
 
+/** Read-only stars for a whole-number score. */
+export const Stars = ({ value, size = 16 }) => <span role="img" aria-label={`${value} out of 5`} className="inline-flex gap-0.5">{[1, 2, 3, 4, 5].map((n) => <Star key={n} size={size} className={n <= value ? 'fill-amber-400 text-amber-400' : 'fill-slate-200 text-slate-200'} />)}</span>;
+
+/** The average, and how many customers gave each score. */
+export const RatingSummary = ({ avg, count, breakdown }) => (
+  <div className="card grid items-center gap-5 p-5 sm:grid-cols-[auto_1fr]">
+    <div className="text-center"><p className="text-5xl font-extrabold tabular-nums">{Number(avg).toFixed(1)}</p><Stars value={Math.round(avg)} size={18} /><p className="mt-1 text-sm text-soft">{count} rating{count === 1 ? '' : 's'}</p></div>
+    <ul className="space-y-1.5">{breakdown.map((b) => <li key={b.rating} className="flex items-center gap-2 text-sm"><span className="flex w-8 items-center gap-1 tabular-nums">{b.rating}<Star size={13} className="fill-amber-400 text-amber-400" /></span><span className="h-2.5 flex-1 overflow-hidden rounded-full bg-slate-100"><i className="block h-full rounded-full bg-amber-400" style={{ width: `${count ? (b.count / count) * 100 : 0}%` }} /></span><span className="w-7 text-right tabular-nums text-soft">{b.count}</span></li>)}</ul>
+  </div>
+);
+
 export const Spinner = ({ text = 'Loading' }) => <p className="flex items-center justify-center gap-2 py-16 text-soft"><Loader2 className="animate-spin" size={20} />{text}</p>;
 export const Note = ({ tone = 'blue', children, className = '' }) => <div className={`flex gap-2.5 rounded-xl px-4 py-3 text-[15px] ${TONES[tone]} ${className}`}><AlertCircle size={18} className="mt-0.5 shrink-0" /><div className="min-w-0">{children}</div></div>;
 export const Empty = ({ title, children, action }) => <div className="rounded-2xl border border-dashed border-line px-6 py-12 text-center"><p className="text-lg font-semibold">{title}</p>{children && <p className="mx-auto mt-1 max-w-md text-soft">{children}</p>}{action && <div className="mt-5">{action}</div>}</div>;

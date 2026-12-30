@@ -1,6 +1,6 @@
 # Frigga Aqua
 
-**One Platform. Every Water Need.** A MERN water marketplace for Bengaluru, submitted by Sambhunath Sahu for the Frigga Cloud Labs Software Developer Intern assessment. Customers order sealed drinking water or book water tankers. Suppliers run their business from a portal. Admins verify suppliers and handle problems.
+**One Platform. Every Water Need.** A MERN water marketplace for all of India, submitted by Sambhunath Sahu for the Frigga Cloud Labs Software Developer Intern assessment. Customers order sealed drinking water or book water tankers. Suppliers run their business from a portal. Admins verify suppliers and handle problems.
 
 | Customer | Supplier | Admin |
 |---|---|---|
@@ -10,7 +10,7 @@
 
 ## The problem
 
-Ordering water in Bengaluru means calling several suppliers, not knowing the price until the tanker arrives, and not knowing when that will be. Frigga Aqua shows verified suppliers that really reach your address, with the price and an estimate up front and the driver on a live map.
+Ordering water in an Indian city means calling several suppliers, not knowing the price until the tanker arrives, and not knowing when that will be. Frigga Aqua shows verified suppliers that really reach your address, with the price and an estimate up front and the driver on a live map.
 
 ## Features
 
@@ -21,6 +21,9 @@ Ordering water in Bengaluru means calling several suppliers, not knowing the pri
 - **Admins:** verify suppliers, tankers and potable claims, manage orders, complaints, refunds and an audit log
 
 ![Live tracking and chat](docs/screenshots/04-order-tracking.png)
+
+- **All of India:** pick any of the 28 states and 8 union territories, or use GPS, a search or a pin. Suppliers appear only where their own delivery radius reaches
+- **Ratings:** one per completed delivery, with a score breakdown, a minimum-rating filter and sorting by rating
 
 ## AI development experience
 
@@ -53,14 +56,14 @@ npm install
 npm run dev                          # http://localhost:5173
 ```
 
-Demo sign-ins, password `DemoPass123`: `customer@demo.local`, `supplier@demo.local`, `admin@demo.local`. Demo suppliers are labelled "Demo data" on screen. For a real admin, run `npm run create-admin`.
+Demo sign-ins, password `DemoPass123`: `customer@demo.local`, `supplier@demo.local`, `admin@demo.local`. Demo mode fills 74 cities with vendors, customers, past deliveries and ratings that agree with each other. Vendors are labelled "Demo data" and their reviews "Sample rating". For a real admin, run `npm run create-admin`.
 
 Payment, email and file storage switch on when you add their keys. Without keys the app says the feature is off. It never pretends.
 
 ## Tests
 
 ```bash
-cd server && npm test                # 129 API, database, security and concurrency tests
+cd server && npm test                # 133 API, database, security and concurrency tests
 cd client && npm test                # 3 unit tests
 cd client && npm run build && cd ../e2e && npm install && npx playwright install chromium && npm test   # 11 browser tests
 ```

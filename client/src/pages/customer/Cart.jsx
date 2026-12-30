@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { AddressChoice, PaymentChoice, usePlace } from '../../components/Checkout.jsx';
-import { BottleArt, Stepper } from '../../components/ProductCard.jsx';
+import { BottlePhoto } from '../../components/art.jsx';
+import { Stepper } from '../../components/ProductCard.jsx';
 import { Button, Empty, Note, PageTitle, Spinner, useAction } from '../../components/ui.jsx';
 import { useCart } from '../../context/index.jsx';
 import { api } from '../../lib/api.js';
@@ -22,7 +23,7 @@ export default function Cart() {
         <div className="space-y-8">
           <ul className="card divide-y divide-line">{cart.items.map((i) => (
             <li key={i.product} className="flex items-center gap-4 p-4">
-              <span className="size-14 shrink-0 rounded-lg bg-mist p-1">{i.imageUrl ? <img src={i.imageUrl} alt="" className="h-full w-full object-contain" /> : <BottleArt size={i.size} />}</span>
+              <span className="size-14 shrink-0 rounded-lg bg-mist p-1">{i.imageUrl ? <img src={i.imageUrl} alt="" className="h-full w-full object-contain" /> : <BottlePhoto className="!object-contain" size={i.size} />}</span>
               <span className="min-w-0 flex-1"><b>{i.name ?? 'Unavailable item'}</b><span className="block text-sm text-soft">{i.size}{i.pricePaise ? `, ${rupees(i.pricePaise)} each` : ''}</span>{i.problem && <span className="block text-sm font-semibold text-red-700">{i.problem}</span>}</span>
               {i.name ? <Stepper name={i.name} value={i.quantity} min={i.minOrderQty} max={i.stock} busy={Boolean(changing)} onChange={(n) => run(i.product, () => setItem(i.product, n))} /> : <Button small variant="secondary" onClick={() => run(i.product, () => setItem(i.product, 0))}>Remove</Button>}
               <b className="w-20 text-right tabular-nums">{rupees(i.linePaise)}</b>

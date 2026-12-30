@@ -141,8 +141,8 @@ export function forSupplier(doc, kind) {
   const o = doc.toObject?.() ?? { ...doc };
   delete o.idempotencyKey;
   if (!CONTACT_VISIBLE_STATUSES.includes(o.status)) {
-    const { locality, pincode } = o.address;
-    o.address = { locality, pincode };
+    const { locality, city, state, pincode } = o.address;
+    o.address = { locality, city, state, pincode };
   }
   if (o.driver?.name && ACTIVE_STATUSES.includes(o.status)) o.trackingToken = trackingToken(kind, o._id);
   return o;

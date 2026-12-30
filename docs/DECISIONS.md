@@ -31,7 +31,7 @@ The client refetches over REST, where access is checked. A mistake in socket rou
 "Drinking" is not a tanker use at all. The supplier's potable claim is stored apart from the admin-verified date. The label appears only while a verified report is in date, and lapses by itself. For anything else the server refuses the booking without an acknowledgement.
 
 **Why is a supplier's own radius used for search?**
-`$geoNear` sorts by true distance from a 2dsphere index, then a filter keeps suppliers whose radius reaches the customer. A locality name never decides who is "nearby".
+`$geoNear` sorts by true distance from a 2dsphere index, then a filter keeps suppliers whose radius reaches the customer. A locality, city or state name never decides who is "nearby". The state and city lists only move the map.
 
 **Why hide the customer's address until acceptance?**
 The supplier needs only area and distance to decide. The rest appears once they commit.

@@ -3,9 +3,11 @@ import { useState } from 'react';
 import { DocumentList, DocumentUpload } from '../../components/Documents.jsx';
 import { Dashboard } from '../../components/Layout.jsx';
 import { PointPicker } from '../../components/maps.jsx';
-import { AddressText, describe } from '../../components/order.jsx';
+import { AddressText, CallLink, describe } from '../../components/order.jsx';
 import { Badge, Button, Check, Empty, Field, FormError, Loaded, Modal, Note, PageTitle, Pager, Stat, Status, Tabs, TestBadge, TrendChart, useAction, useForm, WaterClass } from '../../components/ui.jsx';
 import { useConfig, useData, useToast } from '../../context/index.jsx';
+import { placeAt } from '../../lib/places.js';
+import { PlaceFields } from '../../components/AddressForm.jsx';
 import { api } from '../../lib/api.js';
 import { dateTime, FLOW, fromPaise, label, litres, plural, rupees, toPaise } from '../../lib/format.js';
 import { PasswordForm, VerifyEmailNote } from '../customer/Profile.jsx';
@@ -45,6 +47,7 @@ export function Overview() {
 const ACTION = { ACCEPTED: 'Accept', PREPARING: 'Start preparing', DRIVER_ASSIGNED: 'Assign driver', DISPATCHED: 'Mark dispatched', OUT_FOR_DELIVERY: 'Out for delivery', ARRIVED: 'Mark arrived', FILLING: 'Start filling', DELIVERED: 'Mark delivered' };
 
 function OrderCard({ kind, o, drivers, onDone }) {
+  const { demo } = useConfig();
   const { busy, run } = useAction();
   const [dialog, setDialog] = useState(null);
   const [reason, setReason] = useState('');
@@ -70,12 +73,12 @@ function OrderCard({ kind, o, drivers, onDone }) {
       {o.customerConfirmedAt && <p className="mt-1 text-sm font-semibold text-emerald-800">Customer confirmed delivery</p>}
       {next && <div className="mt-4 flex flex-wrap gap-2 border-t border-line pt-3">
         <Button small busy={busy === next} onClick={() => (next === 'DRIVER_ASSIGNED' ? setDialog('driver') : move(next))}>{ACTION[next]}</Button>
-        {o.address.contactPhone && <a href={`tel:${o.address.contactPhone}`} className="inline-flex items-center gap-1.5 rounded-lg border border-line px-3 py-1.5 text-sm font-semibold hover:bg-mist"><Phone size={15} />Call customer</a>}
+        {o.address.contactPhone && <CallLink phone={o.address.contactPhone} className="inline-flex items-center gap-1.5 rounded-lg border border-line px-3 py-1.5 text-sm font-semibold hover:bg-mist"><Phone size={15} />Call customer</CallLink>}
         {o.address.location && <a target="_blank" rel="noreferrer" href={`https://www.google.com/maps/dir/?api=1&destination=${o.address.location.coordinates[1]},${o.address.location.coordinates[0]}`} className="inline-flex items-center rounded-lg border border-line px-3 py-1.5 text-sm font-semibold hover:bg-mist">Directions</a>}
         {o.status !== 'FILLING' && <Button small variant="ghost" onClick={() => setDialog('stop')}>{stop === 'REJECTED' ? 'Reject' : 'Cannot fulfil'}</Button>}
       </div>}
       {driverUrl && <div className="mt-3 flex flex-wrap items-center gap-2 rounded-xl bg-mist p-3 text-sm"><span className="font-medium">Live tracking link for {o.driver.name}:</span>
-        <a target="_blank" rel="noreferrer" href={`https://wa.me/${o.driver.phone.slice(1)}?text=${encodeURIComponent(`Delivery ${o.number}. Open this link and share your live location: ${driverUrl}`)}`} className="rounded-lg border border-line bg-white px-3 py-1.5 font-semibold">Send on WhatsApp</a>
+        {!(demo && o.driver.phone.startsWith('+919000')) && <a target="_blank" rel="noreferrer" href={`https://wa.me/${o.driver.phone.slice(1)}?text=${encodeURIComponent(`Delivery ${o.number}. Open this link and share your live location: ${driverUrl}`)}`} className="rounded-lg border border-line bg-white px-3 py-1.5 font-semibold">Send on WhatsApp</a>}
         <Button small variant="secondary" onClick={() => navigator.clipboard.writeText(driverUrl).then(() => toast('Link copied', 'success'), () => toast('Could not copy. Use the WhatsApp button.', 'error'))}>Copy link</Button><a href={driverUrl} target="_blank" rel="noreferrer" className="font-semibold text-brand">Open</a></div>}
       {dialog === 'driver' && <Modal title="Assign a driver" onClose={() => setDialog(null)}>{active.length ? <><Field label="Driver"><select value={driverId} onChange={(e) => setDriverId(e.target.value)}><option value="">Choose</option>{active.map((d) => <option key={d._id} value={d._id}>{d.name}, {d.phone}</option>)}</select></Field><Button className="mt-5 w-full" disabled={!driverId} busy={busy === 'DRIVER_ASSIGNED'} onClick={() => move('DRIVER_ASSIGNED', { driverId })}>Assign</Button></> : <><p>Add a driver first.</p><Button to="/supplier/drivers" className="mt-4">Go to drivers</Button></>}</Modal>}
       {dialog === 'stop' && <Modal title={stop === 'REJECTED' ? 'Reject this order?' : 'Cancel this order?'} onClose={() => setDialog(null)}><p className="mb-4">The customer sees your reason. Any online payment is refunded in full.</p><Field label="Reason"><input value={reason} maxLength={300} onChange={(e) => setReason(e.target.value)} /></Field><Button variant="danger" className="mt-5" disabled={!reason.trim()} busy={busy === stop} onClick={() => move(stop, { reason })}>{stop === 'REJECTED' ? 'Reject order' : 'Cancel order'}</Button></Modal>}
@@ -229,23 +232,23 @@ export function SupplierComplaints() {
 }
 
 function BusinessForm({ p, onSaved }) {
-  const { localities } = useConfig();
+  const { states } = useConfig();
   const toast = useToast();
   const [lng, lat] = p.location.coordinates;
-  const f = useForm({ businessName: p.businessName, address: p.address, locality: p.locality, serviceRadiusKm: p.serviceRadiusKm, prepMinutes: p.prepMinutes, fee: fromPaise(p.deliveryFeePaise), free: fromPaise(p.freeDeliveryAbovePaise), codSupported: p.codSupported, ...p.services, point: { lat, lng } }, async (v) => {
-    await api.patch('/supplier/profile', { businessName: v.businessName, address: v.address, locality: v.locality, serviceRadiusKm: Number(v.serviceRadiusKm), prepMinutes: Number(v.prepMinutes), deliveryFeePaise: toPaise(v.fee), freeDeliveryAbovePaise: v.free === '' ? null : toPaise(v.free), codSupported: v.codSupported, services: { drinkingWater: v.drinkingWater, tankerWater: v.tankerWater }, lat: v.point.lat, lng: v.point.lng });
+  const f = useForm({ businessName: p.businessName, address: p.address, locality: p.locality, ...placeAt(states, { city: p.city, state: p.state }, { lat, lng }), serviceRadiusKm: p.serviceRadiusKm, prepMinutes: p.prepMinutes, fee: fromPaise(p.deliveryFeePaise), free: fromPaise(p.freeDeliveryAbovePaise), codSupported: p.codSupported, ...p.services, point: { lat, lng } }, async (v) => {
+    await api.patch('/supplier/profile', { businessName: v.businessName, address: v.address, locality: v.locality, city: v.city, state: v.state, serviceRadiusKm: Number(v.serviceRadiusKm), prepMinutes: Number(v.prepMinutes), deliveryFeePaise: toPaise(v.fee), freeDeliveryAbovePaise: v.free === '' ? null : toPaise(v.free), codSupported: v.codSupported, services: { drinkingWater: v.drinkingWater, tankerWater: v.tankerWater }, lat: v.point.lat, lng: v.point.lng });
     toast('Business details saved', 'success'); onSaved();
   });
   return (
     <form onSubmit={f.submit} className="card space-y-4 p-5"><h2 className="text-lg font-bold">Business details</h2>
       <div className="grid gap-4 sm:grid-cols-2">
-        <Field label="Business name" error={f.errors.businessName}><input required {...f.bind('businessName')} /></Field><Field label="Locality"><select {...f.bind('locality')}>{localities.map((l) => <option key={l}>{l}</option>)}</select></Field>
+        <Field label="Business name" error={f.errors.businessName}><input required {...f.bind('businessName')} /></Field><PlaceFields f={f} />
         <Field label="Address" error={f.errors.address} className="sm:col-span-2"><input required {...f.bind('address')} /></Field>
         <Field label="Delivery radius in km"><input type="number" min="1" max="40" required {...f.bind('serviceRadiusKm')} /></Field><Field label="Minutes to prepare an order" hint="Used in the customer's estimate"><input type="number" min="5" max="240" required {...f.bind('prepMinutes')} /></Field>
         <Field label="Delivery fee in ₹, water orders"><input type="number" min="0" step="0.01" {...f.bind('fee')} /></Field><Field label="Free delivery above ₹" hint="Leave empty to always charge the fee"><input type="number" min="0" step="0.01" {...f.bind('free')} /></Field>
       </div>
       <div className="space-y-2"><Check {...f.bindCheck('drinkingWater')}>Drinking water</Check><Check {...f.bindCheck('tankerWater')}>Water tankers</Check><Check {...f.bindCheck('codSupported')}>Accept cash on delivery</Check></div>
-      <PointPicker value={f.values.point} onChange={(point) => f.setValues((v) => ({ ...v, point }))} />
+      <PointPicker value={f.values.point} onChange={(point) => f.setValues((v) => placeAt(states, v, point))} />
       <FormError>{f.errors.form}</FormError><Button type="submit" busy={f.busy}>Save details</Button>
     </form>
   );

@@ -1,7 +1,8 @@
 import { z } from 'zod';
 import {
-  DOCUMENT_TYPES, LOCALITIES, ORDER_STATUS, PRODUCT_SIZES, TANKER_CAPACITIES, WATER_SOURCES, WATER_USAGES,
+  DOCUMENT_TYPES, ORDER_STATUS, PRODUCT_SIZES, TANKER_CAPACITIES, WATER_SOURCES, WATER_USAGES,
 } from '../constants.js';
+import { STATE_NAMES } from '../geography.js';
 import { inOperatingArea } from '../utils/geo.js';
 
 const text = (max, min = 1) => z.string().trim().min(min).max(max);
@@ -16,7 +17,8 @@ const password = z.string().min(8, 'Password must be at least 8 characters')
   .refine((v) => Buffer.byteLength(v) <= 72, 'Password is too long');
 const paise = z.number().int().min(0).max(100_000_000);
 const coord = { lat: z.coerce.number().min(-90).max(90), lng: z.coerce.number().min(-180).max(180) };
-const inArea = (schema) => schema.refine(inOperatingArea, { message: 'That location is outside our Bengaluru service area', path: ['lat'] });
+const inArea = (schema) => schema.refine(inOperatingArea, { message: 'We only deliver within India', path: ['lat'] });
+const place = { locality: text(80, 2), city: text(80, 2), state: z.enum(STATE_NAMES, 'Choose a state or union territory') };
 const queryBool = z.enum(['true', 'false']).transform((v) => v === 'true').optional();
 export const kind = z.enum(['order', 'booking']);
 const pageFields = { page: z.coerce.number().int().min(1).max(1000).default(1), limit: z.coerce.number().int().min(1).max(100).default(20) };
@@ -28,7 +30,7 @@ export const listQuery = (extra = {}) => ({ query: z.object({ ...pageFields, ...
 /* Auth */
 export const registerCustomer = { body: z.object({ name: text(80, 2), email, phone, password }) };
 const supplierBusiness = {
-  businessName: text(120, 2), address: text(300, 5), locality: z.enum(LOCALITIES),
+  businessName: text(120, 2), address: text(300, 5), ...place,
   businessType: z.enum(['individual', 'partnership', 'company', 'other']),
   services: z.object({ drinkingWater: z.boolean().default(false), tankerWater: z.boolean().default(false) })
     .refine((s) => s.drinkingWater || s.tankerWater, 'Choose at least one service'),
@@ -45,7 +47,7 @@ export const changePassword = { body: z.object({ currentPassword: z.string().min
 export const updateProfile = { body: z.object({ name: text(80, 2), phone }) };
 export const address = {
   body: inArea(z.object({
-    label: text(30).default('Home'), line1: text(200, 3), line2: optText(200), landmark: optText(200), locality: z.enum(LOCALITIES),
+    label: text(30).default('Home'), line1: text(200, 3), line2: optText(200), landmark: optText(200), ...place,
     pincode: z.string().regex(/^\d{6}$/, 'Enter a 6-digit PIN code'), isDefault: z.boolean().default(false), ...coord,
   })),
 };
@@ -55,14 +57,15 @@ export const cartItem = { body: z.object({ productId: objectId, quantity: z.numb
 export const productSearch = {
   query: inArea(z.object({
     ...pageFields, ...coord, size: z.enum(PRODUCT_SIZES).optional(), q: optText(60), supplier: objectId.optional(),
-    sort: z.enum(['popular', 'price', 'price_desc', 'distance', 'newest']).default('popular'),
+    minRating: z.coerce.number().min(1).max(5).optional(),
+    sort: z.enum(['popular', 'rating', 'price', 'price_desc', 'distance', 'newest']).default('popular'),
   })),
 };
 export const supplierSearch = { query: inArea(z.object({ ...coord, service: z.enum(['drinkingWater', 'tankerWater']).optional() })) };
 export const tankerSearch = {
   query: inArea(z.object({
     ...coord, capacity: z.coerce.number().refine((v) => TANKER_CAPACITIES.includes(v), 'Unknown capacity').optional(),
-    usage: z.enum(WATER_USAGES).optional(), startsAt: z.coerce.date().optional(), potableOnly: queryBool,
+    usage: z.enum(WATER_USAGES).optional(), startsAt: z.coerce.date().optional(), potableOnly: queryBool, sort: z.enum(['price', 'rating', 'distance']).default('price'),
   })),
 };
 export const geoSearch = { query: z.object({ q: text(150, 3) }) };
@@ -98,11 +101,11 @@ export const assistant = { body: z.object({ message: text(500), lat: coord.lat.o
 /* Supplier */
 export const supplierProfile = {
   body: z.object({
-    businessName: text(120, 2), address: text(300, 5), locality: z.enum(LOCALITIES), ...coord,
+    businessName: text(120, 2), address: text(300, 5), ...place, ...coord,
     serviceRadiusKm: z.number().min(1).max(40), services: supplierBusiness.services, codSupported: z.boolean(), acceptingOrders: z.boolean(),
     prepMinutes: z.number().int().min(5).max(240), deliveryFeePaise: paise, freeDeliveryAbovePaise: paise.nullable(),
   }).partial().refine((b) => (b.lat === undefined) === (b.lng === undefined), 'Send both latitude and longitude')
-    .refine((b) => b.lat === undefined || inOperatingArea(b), 'That location is outside our Bengaluru service area'),
+    .refine((b) => b.lat === undefined || inOperatingArea(b), 'We only deliver within India'),
 };
 export const document = {
   body: z.object({

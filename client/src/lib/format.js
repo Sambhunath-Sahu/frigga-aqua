@@ -20,7 +20,7 @@ export const LABELS = {
   DISPATCHED: 'Dispatched', OUT_FOR_DELIVERY: 'Out for delivery', ARRIVED: 'Arrived', FILLING: 'Filling in progress', DELIVERED: 'Delivered',
   REJECTED: 'Declined', CANCELLED: 'Cancelled', EXPIRED: 'Payment not completed',
   domestic: 'Domestic, not for drinking', bathing_washing: 'Bathing and washing', cleaning: 'Cleaning', gardening: 'Gardening', toilet_flushing: 'Toilet flushing', construction: 'Construction', commercial: 'Commercial',
-  borewell: 'Borewell', bwssb_supply: 'BWSSB supply', open_well: 'Open well', ro_plant: 'RO plant', treated_wastewater: 'Treated wastewater', other: 'Other',
+  borewell: 'Borewell', municipal_supply: 'Municipal supply', bwssb_supply: 'BWSSB supply', open_well: 'Open well', ro_plant: 'RO plant', treated_wastewater: 'Treated wastewater', other: 'Other',
   water_quality: 'Water quality', late_delivery: 'Late delivery', not_delivered: 'Not delivered', short_quantity: 'Short quantity', overcharged: 'Overcharged', behaviour: 'Behaviour', payment: 'Payment',
   open: 'Open', in_review: 'In review', resolved: 'Resolved', dismissed: 'Dismissed',
   pending: 'Pending review', approved: 'Approved', rejected: 'Rejected', suspended: 'Suspended', verified: 'Verified', submitted: 'Submitted',

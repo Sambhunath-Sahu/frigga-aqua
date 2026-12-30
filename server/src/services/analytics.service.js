@@ -1,7 +1,7 @@
 import { ACTIVE_STATUSES, FAILED_STATUSES, TIMEZONE } from '../constants.js';
 import { Complaint, Order, Payment, Supplier, Tanker, TankerBooking, User } from '../models/index.js';
 
-/** Midnight today, and the first of this month, on the Bengaluru calendar whatever the server's clock zone is. */
+/** Midnight today, and the first of this month, on the Indian calendar whatever the server's clock zone is. */
 function calendar(now = new Date()) {
   const day = new Intl.DateTimeFormat('en-CA', { timeZone: TIMEZONE }).format(now);
   return { today: new Date(`${day}T00:00:00+05:30`), month: new Date(`${day.slice(0, 7)}-01T00:00:00+05:30`) };

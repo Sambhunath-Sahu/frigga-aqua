@@ -33,5 +33,12 @@
   content: ""; position: absolute; left: 0; width: 200%; height: 7px; top: -6px;
   background: radial-gradient(circle at 10px 10px, #38bdf8 10px, transparent 10.5px) 0 0 / 20px 7px repeat-x;
 }
+/* The tanker, faint, behind every page. Cards are opaque, so text never sits on the darker parts. */
+.watermark { position: relative; isolation: isolate; }
+.watermark::before {
+  content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none; opacity: .11;
+  background: url("/art/tanker-watermark.webp") center 62% / min(60rem, 125vw) no-repeat;
+}
+@media print { .watermark::before { display: none; } }
 .leaflet-container { font-family: inherit; z-index: 0; }
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }

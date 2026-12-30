@@ -1,4 +1,5 @@
 import { Check } from 'lucide-react';
+import { useConfig } from '../context/index.jsx';
 import { FLOW, dateTime, label, litres } from '../lib/format.js';
 
 /** Order progress as a filling tank, next to the time each step really happened. */
@@ -32,4 +33,11 @@ export const describe = (kind, o) => (kind === 'order'
   ? o.items.map((i) => `${i.quantity} × ${i.name} ${i.size === 'BULK' ? '' : i.size}`.trim()).join(', ')
   : `${litres(o.capacityLitres)} tanker, ${label(o.usage).toLowerCase()}`);
 
-export const AddressText = ({ a }) => <>{[a.line1, a.line2, a.landmark && `Near ${a.landmark}`, a.locality, a.pincode].filter(Boolean).join(', ')}</>;
+export const AddressText = ({ a }) => <>{[a.line1, a.line2, a.landmark && `Near ${a.landmark}`, a.locality, a.city, a.state, a.pincode].filter(Boolean).join(', ')}</>;
+
+/** Demo people have made-up numbers that could belong to someone, so on a demo site those are never dialled. */
+export function CallLink({ phone, className, children }) {
+  const { demo } = useConfig();
+  if (demo && /^\+919000\d/.test(phone)) return <span className="mt-2 inline-block text-sm text-soft">Calls are off for demo accounts</span>;
+  return <a href={`tel:${phone}`} className={className}>{children}</a>;
+}

@@ -2,8 +2,9 @@ import { Phone, Star } from 'lucide-react';
 import { useState } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router-dom';
 import { TrackMap } from '../../components/maps.jsx';
-import { AddressText, describe, Tracker } from '../../components/order.jsx';
-import { Button, Empty, Field, FormError, Loaded, Modal, Note, PageTitle, Pager, Status, Tabs, TestBadge, useAction, useForm, WaterClass } from '../../components/ui.jsx';
+import { AddressText, CallLink, describe, Tracker } from '../../components/order.jsx';
+import { Button, Empty, Field, FormError, Loaded, Modal, Note, PageTitle, Pager, Stars, Status, Tabs, TestBadge, useAction, useForm, WaterClass } from '../../components/ui.jsx';
+import { place } from '../Suppliers.jsx';
 import { useData } from '../../context/index.jsx';
 import { api } from '../../lib/api.js';
 import { canCancel, dateTime, eta, isOpen, label, litres, rupees, timeOnly } from '../../lib/format.js';
@@ -19,7 +20,7 @@ export default function Orders() {
       <PageTitle>My orders</PageTitle>
       <Tabs label="Order type" value={kind} onChange={(k) => setParams({ kind: k })} options={[['order', 'Drinking water'], ['booking', 'Tanker bookings']]} />
       <div className="mt-5"><Loaded state={state} empty={<Empty title={kind === 'order' ? 'No water orders yet' : 'No tanker bookings yet'} action={<Button to={kind === 'order' ? '/water' : '/tankers'}>{kind === 'order' ? 'Order water' : 'Book a tanker'}</Button>} />}>
-        {(d) => <><ul className="space-y-3">{d.items.map((o) => <li key={o._id}><Link to={`/orders/${kind}/${o._id}`} className="card flex flex-wrap items-center justify-between gap-3 p-4 hover:border-brand"><span className="min-w-0 flex-1"><b className="block">{describe(kind, o)}</b><span className="text-sm text-soft">{o.supplier.businessName}, {dateTime(o.createdAt)}, {o.number}</span></span><span className="flex flex-col items-end gap-1"><b className="tabular-nums">{rupees(o.totalPaise)}</b><Status value={o.status} /></span></Link></li>)}</ul><Pager meta={d.meta} onPage={(p) => setParams({ kind, page: p })} /></>}
+        {(d) => <><ul className="space-y-3">{d.items.map((o) => <li key={o._id}><Link to={`/orders/${kind}/${o._id}`} className="card flex flex-wrap items-center justify-between gap-3 p-4 hover:border-brand"><span className="min-w-0 flex-1"><b className="block">{describe(kind, o)}</b><span className="text-sm text-soft">{o.supplier.businessName}, {dateTime(o.createdAt)}, {o.number}</span></span><span className="flex flex-col items-end gap-1"><b className="tabular-nums">{rupees(o.totalPaise)}</b><Status value={o.status} />{o.status === 'DELIVERED' && !o.reviewed && <span className="flex items-center gap-1 text-sm font-semibold text-amber-800"><Star size={15} className="fill-amber-400 text-amber-400" />Rate this delivery</span>}</span></Link></li>)}</ul><Pager meta={d.meta} onPage={(p) => setParams({ kind, page: p })} /></>}
       </Loaded></div>
     </div>
   );
@@ -68,12 +69,12 @@ export function OrderDetail() {
                 <p className="text-[15px]">{o.tracking.stale ? <>Last seen <b>{o.tracking.distanceKm} km</b> away at {timeOnly(o.tracking.at)}. The driver's phone has not updated since.</> : <><b>{o.tracking.distanceKm} km</b> from your address{o.tracking.eta && <>, about <b>{eta(o.tracking.eta)}</b> away</>}. Updated {timeOnly(o.tracking.at)}.</>}</p>
                 <TrackMap driver={o.tracking} home={{ lat: o.address.location.coordinates[1], lng: o.address.location.coordinates[0] }} /><p className="text-sm text-soft">Distance is in a straight line. The time allows for roads and traffic, but is an estimate.</p></section>}
               {!o.tracking && ['DISPATCHED', 'OUT_FOR_DELIVERY'].includes(o.status) && <Note>On the way. The live map appears here when the driver shares their location.</Note>}
-              {o.driver?.name && isOpen(o.status) && <section className="card flex items-center justify-between p-4"><span><span className="block text-sm text-soft">Driver</span><b>{o.driver.name}</b></span><a href={`tel:${o.driver.phone}`} className="flex items-center gap-2 rounded-lg bg-mist px-3 py-2 font-semibold text-brand"><Phone size={16} />Call</a></section>}
-              {o.status === 'DELIVERED' && <section className="card p-5"><h2 className="mb-2 font-bold">{o.review ? 'Your rating' : 'Rate the supplier'}</h2>{o.review ? <p>{o.review.rating} out of 5{o.review.comment && `: ${o.review.comment}`}</p> : <ReviewForm url={url} onDone={state.reload} />}</section>}
+              {o.driver?.name && isOpen(o.status) && <section className="card flex items-center justify-between p-4"><span><span className="block text-sm text-soft">Driver</span><b>{o.driver.name}</b></span><CallLink phone={o.driver.phone} className="flex items-center gap-2 rounded-lg bg-mist px-3 py-2 font-semibold text-brand"><Phone size={16} />Call</CallLink></section>}
+              {o.status === 'DELIVERED' && <section className="card p-5"><h2 className="mb-2 font-bold">{o.review ? 'Your rating' : 'Rate the supplier'}</h2>{o.review ? <><Stars value={o.review.rating} size={22} />{o.review.comment && <p className="mt-1">{o.review.comment}</p>}</> : <ReviewForm url={url} onDone={state.reload} />}</section>}
               {o.complaints.map((c) => <section key={c._id} className="card p-5"><p className="flex items-center justify-between"><b>Complaint {c.number}</b><Status value={c.status} /></p><p className="mt-1 text-sm text-soft">{label(c.category)}</p><p className="mt-1">{c.description}</p>{c.supplierResponse && <p className="mt-2 rounded-lg bg-mist p-3 text-[15px]"><b>Supplier:</b> {c.supplierResponse}</p>}{c.resolution && <p className="mt-2 rounded-lg bg-emerald-50 p-3 text-[15px]"><b>Outcome:</b> {c.resolution}</p>}</section>)}
             </div>
             <div className="space-y-6">
-              <section className="card p-5"><h2 className="font-bold">{o.supplier.businessName}</h2><p className="text-sm text-soft">{o.supplier.locality}, {o.distanceKm} km away</p>{!['PAYMENT_PENDING', 'PENDING'].includes(o.status) && <a href={`tel:${o.supplier.phone}`} className="mt-2 inline-flex items-center gap-2 font-semibold text-brand"><Phone size={16} />Call supplier</a>}
+              <section className="card p-5"><h2 className="font-bold">{o.supplier.businessName}</h2><p className="text-sm text-soft">{place(o.supplier)}, {o.distanceKm} km away</p>{!['PAYMENT_PENDING', 'PENDING'].includes(o.status) && <CallLink phone={o.supplier.phone} className="mt-2 inline-flex items-center gap-2 font-semibold text-brand"><Phone size={16} />Call supplier</CallLink>}
                 <dl className="mt-4 space-y-1.5 border-t border-line pt-3 text-[15px]">
                   {kind === 'order' ? o.items.map((i) => <div key={i.product} className="flex justify-between gap-3"><dt>{i.quantity} × {i.name} {i.size !== 'BULK' && i.size}</dt><dd className="tabular-nums">{rupees(i.linePaise)}</dd></div>) : <div className="flex justify-between"><dt>{litres(o.capacityLitres)} tanker</dt><dd className="tabular-nums">{rupees(o.basePricePaise)}</dd></div>}
                   {(o.deliveryPaise > 0 || o.distancePricePaise > 0) && <div className="flex justify-between"><dt>{kind === 'order' ? 'Delivery' : 'Distance'}</dt><dd className="tabular-nums">{rupees(o.deliveryPaise || o.distancePricePaise)}</dd></div>}

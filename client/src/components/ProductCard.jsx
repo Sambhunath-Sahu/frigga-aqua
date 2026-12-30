@@ -3,22 +3,8 @@ import { useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth, useCart, useToast } from '../context/index.jsx';
 import { eta, rupees } from '../lib/format.js';
+import { BottlePhoto } from './art.jsx';
 import { Button, DemoBadge, Modal, Rating, Verified } from './ui.jsx';
-
-// Bottle outlines drawn to relative scale, shown until the supplier uploads a photo.
-const SCALE = { '20L': 1, BULK: 1, '10L': 0.86, '5L': 0.74, '2L': 0.64, '1L': 0.54, '500ml': 0.44 };
-export function BottleArt({ size }) {
-  const big = ['20L', 'BULK', '10L'].includes(size);
-  return (
-    <svg viewBox="0 0 100 100" className="h-full w-full" aria-hidden="true">
-      <g transform={`translate(50 96) scale(${SCALE[size] ?? 0.6}) translate(-50 -92)`}>
-        <path d={big ? 'M42 4h16v9c0 5 20 8 20 20v53c0 4-3 6-6 6H28c-3 0-6-2-6-6V33c0-12 20-15 20-20z' : 'M43 4h14v11c0 5 11 9 11 21v50c0 4-2 6-5 6H37c-3 0-5-2-5-6V36c0-12 11-16 11-21z'} fill="#bae6fd" stroke="#0369a1" strokeWidth="2.5" />
-        <path d={big ? 'M23.500 44q13-6 26.500 0t26.500 0v42c0 3-2 4.500-4.500 4.500H28c-2.500 0-4.500-1.500-4.500-4.500z' : 'M33.500 44q8-5 16.500 0t16.500 0v42c0 3-1.500 4.500-3.500 4.500H37c-2 0-3.500-1.500-3.500-4.500z'} fill="#38bdf8" />
-        <rect x={big ? 42 : 43} y="1" width={big ? 16 : 14} height="7" rx="2" fill="#075985" />
-      </g>
-    </svg>
-  );
-}
 
 export function Stepper({ value, min = 1, max, onChange, busy, name }) {
   return (
@@ -50,7 +36,7 @@ export function ProductCard({ product: p, showSupplier = true }) {
   };
   return (
     <article className="card flex flex-col overflow-hidden">
-      <div className="h-36 bg-mist p-3">{p.imageUrl ? <img src={p.imageUrl} alt="" className="h-full w-full object-contain" loading="lazy" /> : <BottleArt size={p.size} />}</div>
+      <div className="h-48 overflow-hidden bg-[#edf5fe]">{p.imageUrl ? <img src={p.imageUrl} alt="" className="h-full w-full object-contain p-3" loading="lazy" /> : <BottlePhoto size={p.size} className="!object-contain" />}</div>
       <div className="flex flex-1 flex-col p-4">
         <h3 className="font-bold leading-snug">{p.name}{p.size !== 'BULK' && ` ${p.size}`}</h3>
         {p.brand && <p className="text-sm text-soft">{p.brand}</p>}

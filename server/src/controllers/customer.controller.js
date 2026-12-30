@@ -119,7 +119,7 @@ const own = (req) => fulfilment.findOwn(req.valid.params.kind, req.valid.params.
 
 export async function orderDetail(req, res) {
   const doc = await own(req);
-  await doc.populate([{ path: 'supplier', select: 'businessName phone locality location' }, { path: 'payment', select: 'status mode method refund failures paidAt' }]);
+  await doc.populate([{ path: 'supplier', select: 'businessName phone locality city state location isDemo' }, { path: 'payment', select: 'status mode method refund failures paidAt' }]);
   const [review, complaints] = await Promise.all([
     Review.findOne({ target: doc._id }).lean(), Complaint.find({ target: doc._id }).sort({ createdAt: -1 }).lean(),
   ]);

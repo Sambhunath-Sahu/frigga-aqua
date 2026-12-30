@@ -1,10 +1,6 @@
-export const LOCALITIES = [
-  'Whitefield', 'Marathahalli', 'Electronic City', 'HSR Layout', 'Bellandur', 'Sarjapur Road',
-  'Koramangala', 'Indiranagar', 'BTM Layout', 'Hebbal', 'Yelahanka', 'KR Puram',
-];
-
-// Operating area: a rectangle around Bengaluru. Coordinates outside it are rejected.
-export const OPERATING_AREA = { minLat: 12.7, maxLat: 13.3, minLng: 77.3, maxLng: 77.95 };
+// Operating area: a box around India. It is a sanity check on coordinates, not a border.
+// What a customer can really order is decided by each supplier's own delivery radius.
+export const OPERATING_AREA = { minLat: 6.5, maxLat: 37.2, minLng: 68, maxLng: 97.5 };
 
 export const PRODUCT_SIZES = ['20L', '10L', '5L', '2L', '1L', '500ml', 'BULK'];
 export const TANKER_CAPACITIES = [1000, 2000, 5000, 10000, 12000, 20000];
@@ -13,7 +9,7 @@ export const TANKER_CAPACITIES = [1000, 2000, 5000, 10000, 12000, 20000];
 export const WATER_USAGES = [
   'domestic', 'bathing_washing', 'cleaning', 'gardening', 'toilet_flushing', 'construction', 'commercial',
 ];
-export const WATER_SOURCES = ['borewell', 'bwssb_supply', 'open_well', 'ro_plant', 'treated_wastewater', 'other'];
+export const WATER_SOURCES = ['borewell', 'municipal_supply', 'bwssb_supply', 'open_well', 'ro_plant', 'treated_wastewater', 'other'];
 
 export const ORDER_STATUS = {
   PAYMENT_PENDING: 'PAYMENT_PENDING',

@@ -1,8 +1,10 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, Navigate, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
+import { PlaceFields } from '../components/AddressForm.jsx';
 import { PointPicker } from '../components/maps.jsx';
 import { Button, Check, Field, FormError, Note, Spinner, useForm } from '../components/ui.jsx';
 import { useAuth, useConfig } from '../context/index.jsx';
+import { placeAt } from '../lib/places.js';
 import { api } from '../lib/api.js';
 import { label } from '../lib/format.js';
 
@@ -57,9 +59,9 @@ export function Register() {
 
 export function SupplierRegister() {
   const { registerSupplier } = useAuth();
-  const { localities, documentTypes, requiredDocuments } = useConfig();
+  const { states, documentTypes, requiredDocuments } = useConfig();
   const navigate = useNavigate();
-  const f = useForm({ ownerName: '', businessName: '', email: '', phone: '', password: '', address: '', locality: '', businessType: 'individual', drinkingWater: false, tankerWater: false, serviceRadiusKm: 8, point: null }, async ({ point, drinkingWater, tankerWater, ...v }) => {
+  const f = useForm({ ownerName: '', businessName: '', email: '', phone: '', password: '', address: '', locality: '', city: '', state: '', businessType: 'individual', drinkingWater: false, tankerWater: false, serviceRadiusKm: 8, point: null }, async ({ point, drinkingWater, tankerWater, ...v }) => {
     if (!drinkingWater && !tankerWater) throw new Error('Choose at least one service');
     if (!point) throw new Error('Set your business location on the map');
     await registerSupplier({ ...v, serviceRadiusKm: Number(v.serviceRadiusKm), services: { drinkingWater, tankerWater }, lat: point.lat, lng: point.lng });
@@ -78,11 +80,11 @@ export function SupplierRegister() {
           <Field label="Password" hint={PASSWORD_HINT} error={f.errors.password}><input type="password" required autoComplete="new-password" {...f.bind('password')} /></Field>
           <Field label="Business type"><select {...f.bind('businessType')}>{['individual', 'partnership', 'company', 'other'].map((t) => <option key={t} value={t}>{label(t)}</option>)}</select></Field>
           <Field label="Business address" error={f.errors.address}><input required autoComplete="street-address" {...f.bind('address')} /></Field>
-          <Field label="Locality" error={f.errors.locality}><select required {...f.bind('locality')}><option value="">Choose</option>{localities.map((l) => <option key={l}>{l}</option>)}</select></Field>
+          <PlaceFields f={f} />
         </div>
         <fieldset className="space-y-2"><legend className="mb-1 text-sm font-medium">What do you supply?</legend><Check {...f.bindCheck('drinkingWater')}>Drinking water in sealed cans and bottles</Check><Check {...f.bindCheck('tankerWater')}>Water tankers</Check></fieldset>
         <Field label="How far do you deliver, in km?"><input type="number" min="1" max="40" required {...f.bind('serviceRadiusKm')} /></Field>
-        <div><p className="mb-2 text-sm font-medium">Exact business location</p><PointPicker value={f.values.point} onChange={(p) => f.setValues((v) => ({ ...v, point: p }))} /></div>
+        <div><p className="mb-2 text-sm font-medium">Exact business location</p><PointPicker value={f.values.point} onChange={(p) => f.setValues((v) => placeAt(states, v, p))} /></div>
         <FormError>{f.errors.form}</FormError><Button type="submit" className="w-full" busy={f.busy}>Register business</Button>
       </form>
     </Shell>

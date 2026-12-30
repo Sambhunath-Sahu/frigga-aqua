@@ -4,7 +4,7 @@ Run on 31 December 2026, Node.js 22, MongoDB 8.0.40 as a real replica set, Chrom
 
 | Suite | Result |
 |---|---|
-| API and database (Jest, Supertest) | 129 of 129 passed |
+| API and database (Jest, Supertest) | 133 of 133 passed |
 | Browser (Playwright) | 11 of 11 passed |
 | Frontend unit (Vitest) | 3 of 3 passed |
 | Frontend production build | Passed |
@@ -27,6 +27,7 @@ Server coverage is about 90% of lines. The least covered file is `storage.servic
 | Water safety | Potable label needs a verified report and lapses with it. Drinking is not a bookable use |
 | Live location | Accepted only while on the way, marked stale after 2 minutes, wiped on delivery, forged links refused |
 | Chat assistant | Answers match the database. It will not reveal another customer's order, even with the number |
+| All India | 36 states and union territories. Demo ratings always match real delivered demo orders |
 | Real time | Supplier and customer pages update without a reload |
 
 ## Bugs the tests found, now fixed

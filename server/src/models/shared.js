@@ -1,5 +1,6 @@
 import mongoose from 'mongoose';
-import { DOCUMENT_TYPES, LOCALITIES, ORDER_STATUS } from '../constants.js';
+import { DOCUMENT_TYPES, ORDER_STATUS } from '../constants.js';
+import { STATE_NAMES } from '../geography.js';
 
 const { Schema } = mongoose;
 export const ref = (model, extra = {}) => ({ type: Schema.Types.ObjectId, ref: model, ...extra });
@@ -20,11 +21,18 @@ export const pointSchema = new Schema({
   },
 }, { _id: false });
 
+// City and state are optional here only because records made before the India-wide launch have neither. The API requires them.
+export const placeFields = {
+  locality: { type: String, required: true, trim: true },
+  city: { type: String, trim: true },
+  state: { type: String, enum: STATE_NAMES },
+};
+
 export const addressFields = {
   line1: { type: String, required: true, trim: true },
   line2: { type: String, trim: true },
   landmark: { type: String, trim: true },
-  locality: { type: String, required: true, enum: LOCALITIES },
+  ...placeFields,
   pincode: { type: String, required: true, match: /^\d{6}$/ },
   location: { type: pointSchema, required: true },
 };

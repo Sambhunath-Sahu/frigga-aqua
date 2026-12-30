@@ -28,10 +28,13 @@ describe('registration', () => {
     expect((await t.api.get(`/api/suppliers/${s.id}`)).status).toBe(404);
   });
 
-  test('refuses a supplier outside Bengaluru', async () => {
-    const res = await t.api.post('/api/auth/register-supplier').send(t.supplierBody({ lat: 19.07, lng: 72.87 }));
-    expect(res.status).toBe(400);
-    expect(res.body.error.message).toMatch(/Bengaluru/);
+  test('takes a supplier from any Indian state, and refuses one abroad or with an unknown state', async () => {
+    const send = (over) => t.api.post('/api/auth/register-supplier').send(t.supplierBody(over));
+    expect((await send({ lat: 26.1445, lng: 91.7362, city: 'Guwahati', state: 'Assam', locality: 'Dispur' })).status).toBe(201);
+    const abroad = await send({ lat: 51.5, lng: -0.12 });
+    expect(abroad.status).toBe(400);
+    expect(abroad.body.error.message).toMatch(/within India/);
+    expect((await send({ state: 'Atlantis' })).status).toBe(400);
   });
 
   test.each([['email', 'dup@test.dev', undefined], ['phone', undefined, '9812345678']])('refuses a duplicate %s', async (_, email, phone) => {

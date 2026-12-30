@@ -2,19 +2,16 @@ import { ArrowRight, LocateFixed, MapPin } from 'lucide-react';
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { CoverageMap } from '../components/maps.jsx';
-import { BottleArt, ProductCard } from '../components/ProductCard.jsx';
+import { BottlePhoto, TankerMotion } from '../components/art.jsx';
+import { NoneHere } from '../components/NoneHere.jsx';
+import { ProductCard } from '../components/ProductCard.jsx';
 import { Button, Empty, Loaded, Status } from '../components/ui.jsx';
 import { describe } from '../components/order.jsx';
 import { useAuth, useConfig, useData, useDeliveryLocation } from '../context/index.jsx';
 import { api } from '../lib/api.js';
-import { litres } from '../lib/format.js';
+import { litres, plural } from '../lib/format.js';
+import { cityPoint } from '../lib/places.js';
 import { SupplierRow } from './Suppliers.jsx';
-
-/** Tank drawn at the height its capacity earns. */
-export function TankLevel({ capacity, selected }) {
-  const h = 24 + Math.sqrt(capacity / 20000) * 66;
-  return <span className={`level block h-20 w-full rounded-lg ${selected ? '' : 'opacity-80'}`} aria-hidden="true"><i style={{ height: `${h}%` }} /></span>;
-}
 
 function ActiveOrders() {
   const state = useData(async () => {
@@ -26,8 +23,8 @@ function ActiveOrders() {
 }
 
 export default function Home() {
-  const { location, openPicker } = useDeliveryLocation();
-  const { tankerCapacities } = useConfig();
+  const { location, setLocation, openPicker } = useDeliveryLocation();
+  const { tankerCapacities, states } = useConfig();
   const { user } = useAuth();
   const navigate = useNavigate();
   const [q, setQ] = useState('');
@@ -37,12 +34,14 @@ export default function Home() {
 
   return (
     <>
-      <section className="bg-deep text-white">
-        <div className="wrap py-10 sm:py-14">
-          <h1 className="max-w-2xl text-4xl font-extrabold leading-[1.08] sm:text-5xl">Water for your home, office or site in Bengaluru</h1>
-          <p className="mt-4 max-w-xl text-lg text-sky-100">Compare verified suppliers near you, see the price and the estimate up front, and follow the delivery.</p>
-          <form className="mt-7 flex max-w-2xl flex-col gap-2 rounded-2xl bg-white p-2 sm:flex-row" onSubmit={(e) => { e.preventDefault(); if (!location) openPicker(); else navigate(`/water${q ? `?q=${encodeURIComponent(q)}` : ''}`); }}>
-            <button type="button" onClick={openPicker} className="flex min-w-0 items-center gap-2 rounded-xl px-3 py-2.5 text-left text-ink hover:bg-mist sm:w-56"><MapPin size={18} className="shrink-0 text-brand" /><span className="truncate font-medium">{location?.label ?? 'Set your location'}</span></button>
+      <section className="relative overflow-hidden bg-gradient-to-b from-white to-[#d9ecfd]">
+        <img src="/art/tanker-hero.webp" alt="" width="984" height="770" fetchPriority="high" className="mx-auto -mb-6 w-full max-w-md mix-blend-multiply lg:absolute lg:inset-y-0 lg:right-0 lg:mb-0 lg:h-full lg:w-1/2 lg:max-w-none lg:object-contain lg:object-right" />
+        <div className="wrap relative py-10 sm:py-20">
+          <p className="mb-2 font-bold italic text-[#1277d6]">One Platform. Every Water Need.</p>
+          <h1 className="max-w-xl text-4xl font-extrabold leading-[1.08] sm:text-5xl">Water for your home, office or site, anywhere in India</h1>
+          <p className="mt-4 max-w-xl text-lg text-soft">Compare verified suppliers near you, see the price and the estimate up front, and follow the delivery.</p>
+          <form className="mt-7 flex max-w-xl flex-col gap-2 rounded-2xl border border-line bg-white p-2 shadow-xl sm:flex-row" onSubmit={(e) => { e.preventDefault(); if (!location) openPicker(); else navigate(`/water${q ? `?q=${encodeURIComponent(q)}` : ''}`); }}>
+            <button type="button" onClick={openPicker} className="flex min-w-0 items-center gap-2 rounded-xl px-3 py-2.5 text-left text-ink hover:bg-mist sm:w-48"><MapPin size={18} className="shrink-0 text-brand" /><span className="truncate font-medium">{location?.label ?? 'Set your location'}</span></button>
             <input aria-label="Search drinking water" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search a brand or product" className="min-w-0 flex-1 rounded-xl px-3 py-2.5 text-ink placeholder:text-slate-500" />
             <Button type="submit">Search</Button>
           </form>
@@ -52,12 +51,12 @@ export default function Home() {
       <section className="wrap -mt-1 grid gap-5 pt-8 lg:grid-cols-2" aria-label="Services">
         <Link to="/water" className="card group flex flex-col justify-between gap-6 bg-mist p-6 hover:border-brand">
           <div><h2 className="text-2xl font-bold">Drinking water</h2><p className="mt-1 max-w-sm text-soft">Sealed cans and bottles from 500 ml to 20 litres, and bulk orders, from suppliers whose FSSAI documents we have checked.</p></div>
-          <div className="flex h-24 items-end gap-1" aria-hidden="true">{['20L', '10L', '5L', '2L', '1L', '500ml'].map((s) => <span key={s} className="h-24 flex-1"><BottleArt size={s} /></span>)}</div>
+          <div className="grid grid-cols-6 gap-1.5" aria-hidden="true">{['20L', '10L', '5L', '2L', '1L', '500ml'].map((s) => <span key={s} className="overflow-hidden rounded-lg text-center text-xs font-semibold text-soft"><span className="block h-28 bg-[#edf5fe]"><BottlePhoto size={s} className="!object-contain object-bottom" /></span>{s}</span>)}</div>
           <span className="flex items-center gap-1.5 font-bold text-brand">Order water <ArrowRight size={18} className="transition-transform group-hover:translate-x-1" /></span>
         </Link>
         <Link to="/tankers" className="card group flex flex-col justify-between gap-6 bg-mist p-6 hover:border-brand">
           <div><h2 className="text-2xl font-bold">Water tanker booking</h2><p className="mt-1 max-w-sm text-soft">From 1,000 to 20,000 litres for homes, gardens, construction and business. Now or at a time you choose. Not sold for drinking.</p></div>
-          <div className="grid grid-cols-6 gap-1.5 text-center text-[11px] font-semibold sm:gap-2 sm:text-xs text-soft">{tankerCapacities.map((c) => <span key={c}><TankLevel capacity={c} selected />{litres(c)}</span>)}</div>
+          <div><span className="block overflow-hidden rounded-xl"><TankerMotion className="h-44 w-full object-cover" /></span><p className="mt-2 flex flex-wrap justify-between gap-x-3 text-xs font-semibold text-soft">{tankerCapacities.map((c) => <span key={c}>{litres(c)}</span>)}</p></div>
           <span className="flex items-center gap-1.5 font-bold text-brand">Book a tanker <ArrowRight size={18} className="transition-transform group-hover:translate-x-1" /></span>
         </Link>
       </section>
@@ -70,7 +69,7 @@ export default function Home() {
         <>
           <section className="wrap mt-10">
             <div className="mb-4 flex items-end justify-between"><h2 className="text-2xl font-bold">Popular near you</h2><Link to="/water" className="font-semibold text-brand hover:underline">See all water</Link></div>
-            <Loaded state={popular} empty={<Empty title="No drinking water suppliers here yet">No approved supplier covers this address right now. Try another location, or check back soon.</Empty>}>{(d) => <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">{d.items.map((p) => <ProductCard key={p._id} product={p} />)}</div>}</Loaded>
+            <Loaded state={popular} empty={<NoneHere title="No drinking water suppliers here yet" />}>{(d) => <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">{d.items.map((p) => <ProductCard key={p._id} product={p} />)}</div>}</Loaded>
           </section>
           <section className="wrap mt-10">
             <h2 className="mb-4 text-2xl font-bold">Suppliers that deliver to you</h2>
@@ -78,7 +77,11 @@ export default function Home() {
           </section>
         </>
       )}
-      <section className="wrap mt-12"><div className="flex flex-col items-start justify-between gap-4 rounded-2xl bg-mist p-6 sm:flex-row sm:items-center"><div><h2 className="text-xl font-bold">Do you supply water in Bengaluru?</h2><p className="mt-1 text-soft">Register your business, upload your documents, and start taking orders once we have verified them.</p></div><Button to="/become-a-supplier" variant="secondary">Become a supplier</Button></div></section>
+      <section className="wrap mt-12" aria-labelledby="india">
+        <h2 id="india" className="text-2xl font-bold">All 28 states and 8 union territories</h2><p className="mb-4 mt-1 text-soft">Choose yours to see the suppliers there.</p>
+        <ul className="grid gap-2 sm:grid-cols-2 lg:grid-cols-4">{states.map((s) => <li key={s.code}><button type="button" onClick={() => { setLocation(cityPoint(s.name, s.cities[0])); navigate('/suppliers'); }} className="card flex h-full w-full items-center justify-between gap-2 px-3.5 py-2.5 text-left hover:border-brand"><span className="font-semibold leading-tight">{s.name}</span><span className="shrink-0 text-sm text-soft">{plural(s.cities.length, 'city', 'cities')}</span></button></li>)}</ul>
+      </section>
+      <section className="wrap mt-12"><div className="flex flex-col items-start justify-between gap-4 rounded-2xl bg-mist p-6 sm:flex-row sm:items-center"><div><h2 className="text-xl font-bold">Do you supply water?</h2><p className="mt-1 text-soft">Register your business, upload your documents, and start taking orders once we have verified them.</p></div><Button to="/become-a-supplier" variant="secondary">Become a supplier</Button></div></section>
     </>
   );
 }

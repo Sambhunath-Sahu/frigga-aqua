@@ -53,7 +53,7 @@ describe('discovery', () => {
   });
 
   test('refuses a location outside the service area', async () => {
-    expect((await search({ lat: 28.6, lng: 77.2 })).status).toBe(400);
+    expect((await search({ lat: 51.5, lng: -0.1 })).status).toBe(400);
   });
 
   test('address search caches geocoder answers and never invents a place', async () => {
@@ -149,7 +149,7 @@ describe('fulfilment', () => {
 
     // The supplier sees the area, but no name, phone or street, until they accept.
     const before = (await s.get('/api/supplier/orders?state=new')).body.data.find((o) => o._id === id);
-    expect(before.address).toEqual({ locality: 'HSR Layout', pincode: '560102' });
+    expect(before.address).toEqual({ locality: 'HSR Layout', city: 'Bengaluru', state: 'Karnataka', pincode: '560102' });
     const accepted = await t.step(s, 'order', id, 'ACCEPTED');
     expect(accepted.body.data.address).toMatchObject({ line1: '12 Test Street', contactPhone: expect.stringMatching(/^\+91/) });
 

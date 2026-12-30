@@ -41,7 +41,7 @@ export async function boot() {
     const email = `c${key()}@test.dev`;
     const res = await api.post('/api/auth/register').send({ name: 'Asha Rao', email, phone: phone(), password: PASSWORD });
     const client = as(res.body.data.accessToken);
-    const addr = await client.post('/api/customer/addresses').send({ label: 'Home', line1: '12 Test Street', locality: 'HSR Layout', pincode: '560102', ...at });
+    const addr = await client.post('/api/customer/addresses').send({ label: 'Home', line1: '12 Test Street', locality: 'HSR Layout', city: 'Bengaluru', state: 'Karnataka', pincode: '560102', ...at });
     return { ...client, email, user: res.body.data.user, token: res.body.data.accessToken, addressId: addr.body.data[0]._id };
   };
   const admin = async () => {
@@ -52,7 +52,7 @@ export async function boot() {
   };
   const supplierBody = (over = {}) => ({
     ownerName: 'Ravi Kumar', businessName: 'Test Water Co', email: `s${key()}@test.dev`, phone: phone(), password: PASSWORD, address: '1 Depot Road, Bengaluru',
-    locality: 'HSR Layout', businessType: 'individual', services: { drinkingWater: true, tankerWater: true }, serviceRadiusKm: 8, lat: 12.915, lng: 77.638, ...over,
+    locality: 'HSR Layout', city: 'Bengaluru', state: 'Karnataka', businessType: 'individual', services: { drinkingWater: true, tankerWater: true }, serviceRadiusKm: 8, lat: 12.915, lng: 77.638, ...over,
   });
   const pendingSupplier = async (over) => {
     const body = supplierBody(over);

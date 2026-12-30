@@ -22,8 +22,8 @@ function assertCustomerReady(user) {
 function pickAddress(user, addressId) {
   const a = user.addresses.id(addressId);
   if (!a) throw badRequest('Choose a delivery address', 'ADDRESS_REQUIRED');
-  const { line1, line2, landmark, locality, pincode, location } = a.toObject();
-  return { line1, line2, landmark, locality, pincode, location, contactName: user.name, contactPhone: user.phone };
+  const { line1, line2, landmark, locality, city, state, pincode, location } = a.toObject();
+  return { line1, line2, landmark, locality, city, state, pincode, location, contactName: user.name, contactPhone: user.phone };
 }
 
 function assertPaymentMethod(supplier, method) {

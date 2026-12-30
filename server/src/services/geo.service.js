@@ -22,8 +22,8 @@ export async function searchAddress(q) {
   const { minLng, maxLat, maxLng, minLat } = OPERATING_AREA;
   const url = new URL('/search', env.GEOCODER_URL);
   url.search = new URLSearchParams({
-    q: /bengaluru|bangalore/.test(query) ? query : `${query}, Bengaluru`,
-    format: 'jsonv2', limit: '5', countrycodes: 'in', bounded: '1', viewbox: [minLng, maxLat, maxLng, minLat].join(','),
+    q: query,
+    format: 'jsonv2', limit: '5', countrycodes: 'in', viewbox: [minLng, maxLat, maxLng, minLat].join(','),
   });
 
   let raw;
