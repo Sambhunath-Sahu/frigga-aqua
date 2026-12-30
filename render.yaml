@@ -1,0 +1,38 @@
+# Render Blueprint for the API. Values marked "sync: false" are typed into Render, never committed.
+services:
+  - type: web
+    name: frigga-aqua-api
+    runtime: node
+    region: singapore # closest Render region to Bengaluru
+    # "free" costs nothing but sleeps when idle and blocks SMTP. Use "starter" (paid) before real customers.
+    plan: free
+    rootDir: server
+    buildCommand: npm ci --omit=dev
+    startCommand: npm start
+    healthCheckPath: /api/health
+    numInstances: 1 # more than one needs a Socket.IO Redis adapter, see docs/ARCHITECTURE.md
+    envVars:
+      - { key: NODE_VERSION, value: 22 }
+      - { key: APP_ENV, value: production }
+      - { key: TRUST_PROXY_HOPS, value: 2 } # confirm this from the logs, see docs/DEPLOYMENT.md step 6
+      - { key: JWT_ACCESS_SECRET, generateValue: true }
+      - { key: REQUIRE_EMAIL_VERIFICATION, value: "false" }
+      - { key: PLATFORM_COMMISSION_PERCENT, value: 0 }
+      - { key: MONGODB_URI, sync: false }
+      - { key: CLIENT_URL, sync: false }
+      - { key: CORS_ORIGINS, sync: false }
+      - { key: SMTP_HOST, sync: false }
+      - { key: SMTP_PORT, value: 587 }
+      - { key: SMTP_USER, sync: false }
+      - { key: SMTP_PASS, sync: false }
+      - { key: EMAIL_FROM, sync: false }
+      - { key: RAZORPAY_KEY_ID, sync: false }
+      - { key: RAZORPAY_KEY_SECRET, sync: false }
+      - { key: RAZORPAY_WEBHOOK_SECRET, sync: false }
+      - { key: CLOUDINARY_CLOUD_NAME, sync: false }
+      - { key: CLOUDINARY_API_KEY, sync: false }
+      - { key: CLOUDINARY_API_SECRET, sync: false }
+      - { key: GEOCODER_CONTACT, sync: false }
+      - { key: SUPPORT_EMAIL, sync: false }
+      - { key: SUPPORT_PHONE, sync: false }
+      - { key: BUSINESS_ADDRESS, sync: false }

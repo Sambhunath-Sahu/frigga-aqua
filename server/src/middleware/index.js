@@ -1,5 +1,5 @@
 import jwt from 'jsonwebtoken';
-import rateLimit, { ipKeyGenerator } from 'express-rate-limit';
+import { ipKeyGenerator, rateLimit } from 'express-rate-limit';
 import multer from 'multer';
 import { env } from '../config/env.js';
 import { logger } from '../config/logger.js';
@@ -71,10 +71,14 @@ const limiter = (opts) => rateLimit({
 const emailKey = (req) => String(req.body?.email ?? '').toLowerCase().slice(0, 200);
 
 export const apiLimiter = limiter({ windowMs: 60_000, limit: 300 });
-// Keyed by address and account together, so one attacker cannot lock out everyone behind the same proxy.
+// Keyed by address and account together, so one attacker cannot lock out everyone behind the same network.
 export const authLimiter = limiter({
   windowMs: 15 * 60_000, limit: 10, keyGenerator: (req) => `${ipKeyGenerator(req.ip)}|${emailKey(req)}`,
-  skipSuccessfulRequests: true, skip: () => !env.RATE_LIMIT_ENABLED,
+  skipSuccessfulRequests: true,
+});
+// X-Forwarded-For can be forged by calling the API host directly, so each account also has a limit of its own.
+export const accountLimiter = limiter({
+  windowMs: 15 * 60_000, limit: 30, keyGenerator: (req) => `account|${emailKey(req)}`, skipSuccessfulRequests: true,
 });
 export const emailLimiter = limiter({
   windowMs: 60 * 60_000, limit: 5, keyGenerator: (req) => req.user?.id ?? (emailKey(req) || ipKeyGenerator(req.ip)),

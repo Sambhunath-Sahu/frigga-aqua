@@ -1,0 +1,66 @@
+import { Component, lazy, StrictMode, useEffect } from 'react';
+import { createRoot } from 'react-dom/client';
+import { BrowserRouter, Navigate, Outlet, Route, Routes, useLocation } from 'react-router-dom';
+import { Layout } from './components/Layout.jsx';
+import { Button, Spinner } from './components/ui.jsx';
+import { AuthProvider, CartProvider, ConfigProvider, LiveProvider, LocationProvider, ToastProvider, useAuth } from './context/index.jsx';
+import './index.css';
+import { ForgotPassword, Login, Register, ResetPassword, SupplierRegister, VerifyEmail } from './pages/Auth.jsx';
+import Cart from './pages/customer/Cart.jsx';
+import Orders, { OrderDetail } from './pages/customer/Orders.jsx';
+import Profile from './pages/customer/Profile.jsx';
+import Home from './pages/Home.jsx';
+import { Contact, NotFound, Privacy, Refunds, Terms } from './pages/Info.jsx';
+import Suppliers, { SupplierDetail } from './pages/Suppliers.jsx';
+import Tankers from './pages/Tankers.jsx';
+import Water from './pages/Water.jsx';
+
+// Customers never download the supplier or admin code.
+const part = (load) => (name) => lazy(() => load().then((m) => ({ default: m[name] })));
+const sup = part(() => import('./pages/supplier/index.jsx'));
+const adm = part(() => import('./pages/admin/index.jsx'));
+const S = { Layout: sup('SupplierLayout'), Overview: sup('Overview'), Orders: sup('SupplierOrders'), Products: sup('SupplierProducts'), Tankers: sup('SupplierTankers'), Drivers: sup('SupplierDrivers'), Complaints: sup('SupplierComplaints'), Profile: sup('SupplierProfile') };
+const A = { Layout: adm('AdminLayout'), Overview: adm('AdminOverview'), Suppliers: adm('AdminSuppliers'), Supplier: adm('AdminSupplier'), Tankers: adm('AdminTankers'), Compliance: adm('AdminCompliance'), Orders: adm('AdminOrders'), Complaints: adm('AdminComplaints'), Customers: adm('AdminCustomers'), Payments: adm('AdminPayments'), Audit: adm('AdminAudit') };
+
+/** Convenience only. The API checks the role on every request, so hiding a page is not the security. */
+function Require({ role }) {
+  const { user, ready } = useAuth();
+  const { pathname, search } = useLocation();
+  if (!ready) return <Spinner />;
+  if (!user) return <Navigate to="/login" state={{ from: pathname + search }} replace />;
+  return user.role === role ? <Outlet /> : <NotFound />;
+}
+const TITLES = [[/^\/water/, 'Drinking water'], [/^\/tankers/, 'Book a water tanker'], [/^\/suppliers/, 'Suppliers near you'], [/^\/orders/, 'My orders'], [/^\/cart/, 'Cart'], [/^\/supplier/, 'Supplier dashboard'], [/^\/admin/, 'Admin'], [/^\/login/, 'Sign in'], [/^\/register/, 'Create account'], [/^\/become/, 'Become a supplier'], [/^\/privacy/, 'Privacy policy'], [/^\/terms/, 'Terms'], [/^\/refunds/, 'Refund policy'], [/^\/contact/, 'Contact']];
+const homeTitle = document.title;
+function Titles() {
+  const { pathname } = useLocation();
+  useEffect(() => { const t = TITLES.find(([re]) => re.test(pathname)); document.title = t ? `${t[1]} | Frigga Aqua` : homeTitle; }, [pathname]);
+  return null;
+}
+
+const Fail = ({ message, retry }) => <div className="flex min-h-dvh flex-col items-center justify-center gap-4 px-6 text-center"><img src="/favicon.svg" alt="" width="56" /><p className="max-w-sm text-lg font-semibold">{message}</p><Button onClick={retry}>Try again</Button></div>;
+class ErrorBoundary extends Component {
+  state = { failed: false };
+  static getDerivedStateFromError() { return { failed: true }; }
+  componentDidCatch(error, info) { console.error(error, info.componentStack); }
+  render() { return this.state.failed ? <Fail message="Something went wrong on this page." retry={() => window.location.reload()} /> : this.props.children; }
+}
+
+createRoot(document.getElementById('root')).render(
+  <StrictMode><ErrorBoundary><BrowserRouter><ToastProvider>
+    <ConfigProvider fallback={<Spinner text="Starting Frigga Aqua" />} failed={(e, retry) => <Fail message={e.message} retry={retry} />}>
+      <AuthProvider><LiveProvider><LocationProvider><CartProvider><Titles />
+        <Routes><Route element={<Layout />}>
+          <Route index element={<Home />} /><Route path="water" element={<Water />} /><Route path="tankers" element={<Tankers />} /><Route path="suppliers" element={<Suppliers />} /><Route path="suppliers/:id" element={<SupplierDetail />} />
+          <Route path="login" element={<Login />} /><Route path="register" element={<Register />} /><Route path="become-a-supplier" element={<SupplierRegister />} />
+          <Route path="forgot-password" element={<ForgotPassword />} /><Route path="reset-password" element={<ResetPassword />} /><Route path="verify-email" element={<VerifyEmail />} />
+          <Route path="privacy" element={<Privacy />} /><Route path="terms" element={<Terms />} /><Route path="refunds" element={<Refunds />} /><Route path="contact" element={<Contact />} />
+          <Route element={<Require role="customer" />}><Route path="cart" element={<Cart />} /><Route path="orders" element={<Orders />} /><Route path="orders/:kind/:id" element={<OrderDetail />} /><Route path="profile" element={<Profile />} /></Route>
+          <Route element={<Require role="supplier" />}><Route path="supplier" element={<S.Layout />}><Route index element={<S.Overview />} /><Route path="orders" element={<S.Orders />} /><Route path="products" element={<S.Products />} /><Route path="tankers" element={<S.Tankers />} /><Route path="drivers" element={<S.Drivers />} /><Route path="complaints" element={<S.Complaints />} /><Route path="profile" element={<S.Profile />} /></Route></Route>
+          <Route element={<Require role="admin" />}><Route path="admin" element={<A.Layout />}><Route index element={<A.Overview />} /><Route path="suppliers" element={<A.Suppliers />} /><Route path="suppliers/:id" element={<A.Supplier />} /><Route path="tankers" element={<A.Tankers />} /><Route path="compliance" element={<A.Compliance />} /><Route path="orders" element={<A.Orders />} /><Route path="complaints" element={<A.Complaints />} /><Route path="customers" element={<A.Customers />} /><Route path="payments" element={<A.Payments />} /><Route path="audit" element={<A.Audit />} /></Route></Route>
+          <Route path="*" element={<NotFound />} />
+        </Route></Routes>
+      </CartProvider></LocationProvider></LiveProvider></AuthProvider>
+    </ConfigProvider>
+  </ToastProvider></BrowserRouter></ErrorBoundary></StrictMode>,
+);

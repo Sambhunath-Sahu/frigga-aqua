@@ -15,7 +15,7 @@ const icon = (color) => L.divIcon({
 function useMap(ref, zoom) {
   const map = useRef(null);
   useEffect(() => {
-    map.current = L.map(ref.current, { scrollWheelZoom: false }).setView(CENTRE, zoom);
+    map.current = L.map(ref.current, { scrollWheelZoom: false, zoomAnimation: false, fadeAnimation: false, markerZoomAnimation: false }).setView(CENTRE, zoom);
     L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors' }).addTo(map.current);
     const resize = new ResizeObserver(() => map.current?.invalidateSize());
     resize.observe(ref.current);
@@ -51,7 +51,7 @@ export function PointPicker({ value, onChange, presets = [] }) {
       marker.current.on('dragend', () => { const p = marker.current.getLatLng(); pickRef.current({ lat: p.lat, lng: p.lng, label: 'Pin on map' }); });
     }
     marker.current.setLatLng([value.lat, value.lng]);
-    map.current.setView([value.lat, value.lng], Math.max(map.current.getZoom(), 15));
+    map.current.setView([value.lat, value.lng], Math.max(map.current.getZoom(), 15), { animate: false });
   }, [value?.lat, value?.lng, map]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const locate = () => {
@@ -108,7 +108,7 @@ export function CoverageMap({ centre, suppliers }) {
       L.circle(at, { radius: s.serviceRadiusKm * 1000, color: '#0369a1', weight: 1, fillColor: '#38bdf8', fillOpacity: 0.09 }).addTo(group);
       L.marker(at, { icon: icon('#0ea5e9'), alt: s.businessName }).bindTooltip(tip).addTo(group);
     });
-    if (group.getLayers().length) map.current.fitBounds(group.getBounds(), { padding: [12, 12] });
+    if (group.getLayers().length) map.current.fitBounds(group.getBounds(), { padding: [12, 12], animate: false });
   }, [centre?.lat, centre?.lng, suppliers, map]); // eslint-disable-line react-hooks/exhaustive-deps
   return <div ref={box} className="h-80 rounded-2xl border border-line" role="application" aria-label="Map of supplier service areas" />;
 }

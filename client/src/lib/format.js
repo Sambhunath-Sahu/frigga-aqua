@@ -1,5 +1,6 @@
-const money = new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', maximumFractionDigits: 2, minimumFractionDigits: 0 });
-export const rupees = (paise) => money.format((paise ?? 0) / 100);
+const money = (digits) => new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', minimumFractionDigits: digits, maximumFractionDigits: digits });
+const [whole, exact] = [money(0), money(2)];
+export const rupees = (paise = 0) => (paise % 100 ? exact : whole).format(paise / 100);
 /** "70.50" becomes 7050. Rounded, because 19.99 * 100 is not exactly 1999 in floating point. */
 export const toPaise = (value) => Math.round(Number(value || 0) * 100);
 export const fromPaise = (paise) => (paise == null ? '' : String(paise / 100));
@@ -11,7 +12,7 @@ export const timeOnly = (d) => new Intl.DateTimeFormat('en-IN', { timeZone: TZ, 
 
 const span = (m) => (m < 60 ? `${m} min` : `${Math.floor(m / 60)} hr${m % 60 ? ` ${m % 60} min` : ''}`);
 export const eta = (e) => (e ? (e.maxMinutes < 60 ? `${e.minMinutes} to ${e.maxMinutes} min` : `${span(e.minMinutes)} to ${span(e.maxMinutes)}`) : '');
-export const litres = (n) => `${Number(n).toLocaleString('en-IN')} L`;
+export const litres = (n) => `${Number(n).toLocaleString('en-IN')}\u00a0L`;
 export const plural = (n, one, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
 
 export const LABELS = {

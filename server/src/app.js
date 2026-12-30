@@ -20,7 +20,7 @@ export function createApp() {
   app.use(pinoHttp({
     logger,
     genReqId: (req, res) => { const id = crypto.randomUUID(); res.setHeader('X-Request-Id', id); return id; },
-    serializers: { req: (r) => ({ id: r.id, method: r.method, url: r.url.split('?')[0], headers: { 'user-agent': r.headers['user-agent'] } }), res: (r) => ({ statusCode: r.statusCode }) },
+    serializers: { req: (r) => ({ id: r.id, method: r.method, url: r.url.split('?')[0], ip: r.raw?.ip, headers: { 'user-agent': r.headers['user-agent'] } }), res: (r) => ({ statusCode: r.statusCode }) },
     autoLogging: { ignore: (req) => req.url === '/api/health' },
   }));
 
@@ -35,7 +35,9 @@ export function createApp() {
   });
 
   app.use(express.json({ limit: '100kb' }), cookieParser(), rejectOperators);
-  app.use('/api', apiLimiter, api);
+  // Vercel's CDN caches proxied responses unless told not to. One customer's cart must never reach another,
+  // so nothing is cacheable unless a handler opts in (only public images do).
+  app.use('/api', (req, res, next) => { res.set('Cache-Control', 'no-store'); next(); }, apiLimiter, api);
   app.get('/', (req, res) => res.json({ success: true, data: { name: 'Frigga Aqua API', health: '/api/health' } }));
   app.use(notFoundHandler, errorHandler);
   return app;

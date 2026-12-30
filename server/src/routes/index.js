@@ -5,7 +5,7 @@ import * as auth from '../controllers/auth.controller.js';
 import * as customer from '../controllers/customer.controller.js';
 import * as pub from '../controllers/public.controller.js';
 import * as supplier from '../controllers/supplier.controller.js';
-import { authLimiter, emailLimiter, loadSupplier, requireAuth, singleUpload, validate } from '../middleware/index.js';
+import { accountLimiter, authLimiter, emailLimiter, loadSupplier, requireAuth, singleUpload, validate } from '../middleware/index.js';
 import * as v from '../validators/index.js';
 
 const kindQuery = { kind: v.kind.default('order') };
@@ -15,7 +15,7 @@ const q = z.string().trim().max(60).optional();
 const authRoutes = Router();
 authRoutes.post('/register', authLimiter, validate(v.registerCustomer), auth.registerCustomer);
 authRoutes.post('/register-supplier', authLimiter, validate(v.registerSupplier), auth.registerSupplier);
-authRoutes.post('/login', authLimiter, validate(v.login), auth.login);
+authRoutes.post('/login', accountLimiter, authLimiter, validate(v.login), auth.login);
 authRoutes.post('/refresh', auth.refresh);
 authRoutes.post('/logout', auth.logout);
 authRoutes.get('/me', requireAuth(), auth.me);

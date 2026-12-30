@@ -12,6 +12,10 @@ export function startFakeRazorpay(port = 0) {
     const body = raw ? JSON.parse(raw) : {};
     const send = (code, json) => { res.writeHead(code, { 'Content-Type': 'application/json' }); res.end(JSON.stringify(json)); };
     const fail = (description) => send(400, { error: { description } });
+    if (req.url.startsWith('/v1/_pay/')) { // test-only: plays the customer finishing Razorpay Checkout
+      const p = pay(req.url.split('/').pop());
+      return send(200, { razorpay_order_id: p.gatewayOrderId, razorpay_payment_id: p.gatewayPaymentId, razorpay_signature: p.signature });
+    }
     const auth = `Basic ${Buffer.from(`${FAKE.keyId}:${FAKE.keySecret}`).toString('base64')}`;
     if (state.down) return send(503, {});
     if (req.headers.authorization !== auth) return send(401, { error: { description: 'Authentication failed' } });
