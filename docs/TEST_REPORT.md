@@ -1,0 +1,42 @@
+# Test report
+
+Run on 31 December 2026, Node.js 22, MongoDB 8.0.40 as a real replica set, Chrome.
+
+| Suite | Result |
+|---|---|
+| API and database (Jest, Supertest) | 103 of 103 passed |
+| Browser (Playwright) | 11 of 11 passed |
+| Frontend unit (Vitest) | 3 of 3 passed |
+| Frontend production build | Passed |
+| `npm audit`, production dependencies | 0 known vulnerabilities, server and client |
+| Clean production install, start, health check, shutdown | Passed |
+
+Server coverage is about 90% of lines. The least covered file is `storage.service.js`, because its Cloudinary branch needs an account.
+
+## Highlights
+
+| Area | Proven by |
+|---|---|
+| No overselling | 10 customers race for 3 cans. 3 orders, stock ends at 0 |
+| No double booking | 8 customers race for 1 slot. 1 booking |
+| No duplicate orders | Double-clicked order and booking each return one result |
+| Payments | Forged signature, wrong amount, failed payment and another customer's payment are all refused |
+| Payment timing | Callback plus three webhooks at once have one effect. Late payments are refunded |
+| Refunds | Retried three times at once, one refund reaches the gateway |
+| Privacy | Other customers and suppliers get 404. Sockets send nothing to strangers. Address hidden until acceptance |
+| Water safety | Potable label needs a verified report and lapses with it. Drinking is not a bookable use |
+| Real time | Supplier and customer pages update without a reload |
+
+## Bugs the tests found, now fixed
+
+1. A double-clicked order returned "cart is empty" for the second click. The same flaw affected bookings.
+2. New suppliers could not register, because an empty free-delivery limit failed validation.
+3. The map threw an error if you left the page while it was animating.
+
+## Not tested
+
+- Real Razorpay, Cloudinary, SMTP and OpenStreetMap. Local stand-ins replaced them.
+- Render, Vercel and Atlas. Nothing has been deployed.
+- Safari and Firefox, load, screen readers, and a third-party security review.
+- The backup and restore commands.
+- Audit findings remain in Jest's own dependencies. They are used only for testing and are not deployed.
