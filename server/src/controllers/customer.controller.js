@@ -1,6 +1,7 @@
 import { inTransaction } from '../config/db.js';
 import { ACTIVE_STATUSES, ORDER_STATUS as S } from '../constants.js';
 import { Cart, Complaint, Notification, Product, Review, Supplier } from '../models/index.js';
+import { liveTracking } from '../services/tracking.service.js';
 import { announceComplaint } from '../services/complaint.service.js';
 import { supplierCard } from '../services/discovery.service.js';
 import * as fulfilment from '../services/fulfilment.service.js';
@@ -122,7 +123,8 @@ export async function orderDetail(req, res) {
   const [review, complaints] = await Promise.all([
     Review.findOne({ target: doc._id }).lean(), Complaint.find({ target: doc._id }).sort({ createdAt: -1 }).lean(),
   ]);
-  ok(res, { ...doc.toObject(), kind: req.valid.params.kind, review, complaints });
+  const { liveLocation, ...order } = doc.toObject();
+  ok(res, { ...order, kind: req.valid.params.kind, tracking: liveTracking(req.valid.params.kind, doc), review, complaints });
 }
 export async function cancelOrder(req, res) {
   const { kind } = req.valid.params;

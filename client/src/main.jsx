@@ -5,6 +5,7 @@ import { Layout } from './components/Layout.jsx';
 import { Button, Spinner } from './components/ui.jsx';
 import { AuthProvider, CartProvider, ConfigProvider, LiveProvider, LocationProvider, ToastProvider, useAuth } from './context/index.jsx';
 import './index.css';
+import Drive from './pages/Drive.jsx';
 import { ForgotPassword, Login, Register, ResetPassword, SupplierRegister, VerifyEmail } from './pages/Auth.jsx';
 import Cart from './pages/customer/Cart.jsx';
 import Orders, { OrderDetail } from './pages/customer/Orders.jsx';
@@ -30,7 +31,7 @@ function Require({ role }) {
   if (!user) return <Navigate to="/login" state={{ from: pathname + search }} replace />;
   return user.role === role ? <Outlet /> : <NotFound />;
 }
-const TITLES = [[/^\/water/, 'Drinking water'], [/^\/tankers/, 'Book a water tanker'], [/^\/suppliers/, 'Suppliers near you'], [/^\/orders/, 'My orders'], [/^\/cart/, 'Cart'], [/^\/supplier/, 'Supplier dashboard'], [/^\/admin/, 'Admin'], [/^\/login/, 'Sign in'], [/^\/register/, 'Create account'], [/^\/become/, 'Become a supplier'], [/^\/privacy/, 'Privacy policy'], [/^\/terms/, 'Terms'], [/^\/refunds/, 'Refund policy'], [/^\/contact/, 'Contact']];
+const TITLES = [[/^\/drive/, 'Driver'], [/^\/water/, 'Drinking water'], [/^\/tankers/, 'Book a water tanker'], [/^\/suppliers/, 'Suppliers near you'], [/^\/orders/, 'My orders'], [/^\/cart/, 'Cart'], [/^\/supplier/, 'Supplier dashboard'], [/^\/admin/, 'Admin'], [/^\/login/, 'Sign in'], [/^\/register/, 'Create account'], [/^\/become/, 'Become a supplier'], [/^\/privacy/, 'Privacy policy'], [/^\/terms/, 'Terms'], [/^\/refunds/, 'Refund policy'], [/^\/contact/, 'Contact']];
 const homeTitle = document.title;
 function Titles() {
   const { pathname } = useLocation();
@@ -50,7 +51,7 @@ createRoot(document.getElementById('root')).render(
   <StrictMode><ErrorBoundary><BrowserRouter><ToastProvider>
     <ConfigProvider fallback={<Spinner text="Starting Frigga Aqua" />} failed={(e, retry) => <Fail message={e.message} retry={retry} />}>
       <AuthProvider><LiveProvider><LocationProvider><CartProvider><Titles />
-        <Routes><Route element={<Layout />}>
+        <Routes><Route path="drive/:token" element={<Drive />} /><Route element={<Layout />}>
           <Route index element={<Home />} /><Route path="water" element={<Water />} /><Route path="tankers" element={<Tankers />} /><Route path="suppliers" element={<Suppliers />} /><Route path="suppliers/:id" element={<SupplierDetail />} />
           <Route path="login" element={<Login />} /><Route path="register" element={<Register />} /><Route path="become-a-supplier" element={<SupplierRegister />} />
           <Route path="forgot-password" element={<ForgotPassword />} /><Route path="reset-password" element={<ResetPassword />} /><Route path="verify-email" element={<VerifyEmail />} />

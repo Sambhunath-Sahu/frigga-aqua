@@ -65,6 +65,9 @@ export const ACTIVE_STATUSES = [
 // The customer's phone and full address are only shown to the supplier in these states.
 export const CONTACT_VISIBLE_STATUSES = ACTIVE_STATUSES.filter((s) => s !== S.PENDING);
 
+// The driver can share a live position only while a delivery is really on its way.
+export const ON_THE_WAY_STATUSES = [S.DISPATCHED, S.OUT_FOR_DELIVERY, S.ARRIVED, S.FILLING];
+
 export const DOCUMENT_TYPES = {
   identity_proof: 'Owner identity proof',
   business_registration: 'Business registration or trade licence',

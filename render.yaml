@@ -13,7 +13,11 @@ services:
     numInstances: 1 # more than one needs a Socket.IO Redis adapter, see docs/ARCHITECTURE.md
     envVars:
       - { key: NODE_VERSION, value: 22 }
-      - { key: APP_ENV, value: production }
+      # "staging" plus DEMO_MODE is the public demo: labelled demo suppliers, test payments only.
+      # For the real business, use a separate service and database with APP_ENV=production and no DEMO_MODE.
+      - { key: APP_ENV, value: staging }
+      - { key: DEMO_MODE, value: "true" }
+      - { key: DEMO_PASSWORD, sync: false } # at least 12 characters, for the demo accounts
       - { key: TRUST_PROXY_HOPS, value: 2 } # confirm this from the logs, see docs/DEPLOYMENT.md step 6
       - { key: JWT_ACCESS_SECRET, generateValue: true }
       - { key: REQUIRE_EMAIL_VERIFICATION, value: "false" }

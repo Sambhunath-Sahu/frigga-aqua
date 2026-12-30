@@ -62,6 +62,8 @@ export const fulfilmentFields = {
   payment: ref('Payment'),
   paymentExpiresAt: Date,
   driver: { name: String, phone: String },
+  // Latest position only, never a trail. Removed when the delivery ends.
+  liveLocation: { type: new Schema({ point: { type: pointSchema, required: true }, accuracyM: Number, at: Date }, { _id: false }), default: undefined },
   closeReason: String,
   deliveredAt: Date,
   customerConfirmedAt: Date,

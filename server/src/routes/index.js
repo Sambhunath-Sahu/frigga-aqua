@@ -4,8 +4,9 @@ import * as admin from '../controllers/admin.controller.js';
 import * as auth from '../controllers/auth.controller.js';
 import * as customer from '../controllers/customer.controller.js';
 import * as pub from '../controllers/public.controller.js';
+import * as assist from '../controllers/assist.controller.js';
 import * as supplier from '../controllers/supplier.controller.js';
-import { accountLimiter, authLimiter, emailLimiter, loadSupplier, requireAuth, singleUpload, validate } from '../middleware/index.js';
+import { accountLimiter, assistantLimiter, authLimiter, emailLimiter, loadSupplier, optionalAuth, requireAuth, singleUpload, validate } from '../middleware/index.js';
 import * as v from '../validators/index.js';
 
 const kindQuery = { kind: v.kind.default('order') };
@@ -37,6 +38,11 @@ publicRoutes.get('/tankers', validate(v.tankerSearch), pub.tankers);
 publicRoutes.get('/tankers/:id/availability', validate(v.idParam), pub.tankerAvailability);
 publicRoutes.get('/geo/search', validate(v.geoSearch), pub.geocode);
 publicRoutes.get('/files/public/:id', validate(v.idParam), pub.publicFile);
+
+// The driver has no account. The signed token in the link is the permission, for one delivery only.
+publicRoutes.get('/track/:token', validate(v.trackParam), assist.trackInfo);
+publicRoutes.post('/track/:token', validate(v.trackUpdate), assist.trackUpdate);
+publicRoutes.post('/assistant', assistantLimiter, optionalAuth, validate(v.assistant), assist.ask);
 
 /* ---------- Any signed-in user ---------- */
 const accountRoutes = Router();

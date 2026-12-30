@@ -29,6 +29,13 @@ export const requireAuth = (...roles) => async (req, res, next) => {
   next();
 };
 
+/** Uses the session if there is one, and carries on as a visitor if there is not. */
+export async function optionalAuth(req, res, next) {
+  const token = (req.headers.authorization ?? '').replace(/^Bearer /, '');
+  if (token) req.user = await userFromToken(token);
+  next();
+}
+
 export async function loadSupplier(req, res, next) {
   req.supplier = await Supplier.findOne({ owner: req.user._id });
   if (!req.supplier) throw forbidden('No supplier profile for this account');
@@ -80,6 +87,7 @@ export const authLimiter = limiter({
 export const accountLimiter = limiter({
   windowMs: 15 * 60_000, limit: 30, keyGenerator: (req) => `account|${emailKey(req)}`, skipSuccessfulRequests: true,
 });
+export const assistantLimiter = limiter({ windowMs: 60_000, limit: 30 });
 export const emailLimiter = limiter({
   windowMs: 60 * 60_000, limit: 5, keyGenerator: (req) => req.user?.id ?? (emailKey(req) || ipKeyGenerator(req.ip)),
 });

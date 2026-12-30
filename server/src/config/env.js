@@ -42,6 +42,9 @@ const schema = z.object({
   GEOCODER_CONTACT: optional,
 
   PLATFORM_COMMISSION_PERCENT: z.coerce.number().min(0).max(100).default(0),
+  // Fills an empty staging database with labelled demo suppliers. Never possible in production.
+  DEMO_MODE: bool(false),
+  DEMO_PASSWORD: optional,
   SUPPORT_EMAIL: optional,
   SUPPORT_PHONE: optional,
   BUSINESS_ADDRESS: optional,
@@ -52,6 +55,8 @@ const schema = z.object({
   if (v.RAZORPAY_KEY_ID && !(v.RAZORPAY_KEY_SECRET && v.RAZORPAY_WEBHOOK_SECRET)) {
     fail('RAZORPAY_KEY_SECRET and RAZORPAY_WEBHOOK_SECRET are required with RAZORPAY_KEY_ID');
   }
+  if (v.DEMO_MODE && v.APP_ENV === 'production') fail('DEMO_MODE is not allowed when APP_ENV=production');
+  if (v.DEMO_MODE && v.APP_ENV === 'staging' && (v.DEMO_PASSWORD ?? '').length < 12) fail('DEMO_PASSWORD must be at least 12 characters');
   if (v.REQUIRE_EMAIL_VERIFICATION && !v.SMTP_HOST) fail('REQUIRE_EMAIL_VERIFICATION needs SMTP settings');
   if (['staging', 'production'].includes(v.APP_ENV)) {
     if (/change|replace|example/i.test(v.JWT_ACCESS_SECRET)) fail('JWT_ACCESS_SECRET is still a placeholder');

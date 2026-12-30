@@ -36,5 +36,11 @@ The client refetches over REST, where access is checked. A mistake in socket rou
 **Why hide the customer's address until acceptance?**
 The supplier needs only area and distance to decide. The rest appears once they commit.
 
+**How does live location work without a driver app?**
+The supplier sends the driver a link signed with an HMAC for that one delivery. The page uses the browser's GPS and posts every 10 seconds. The server keeps only the latest point, accepts it only while the order is on its way, and deletes it at the end. The time left is recalculated from that point. After two minutes without an update the app says "last seen" instead of pretending it is live.
+
+**Why is the chat assistant rule-based?**
+The questions that matter ("where is it, how long, how much") have exact answers in the database. Patterns pick the question and the same services the pages use supply the answer, so access rules still apply and nothing is invented. The cost is that it only understands questions about the app. A language model could be added to choose the intent, with the answers still coming from these functions.
+
 **Why real MongoDB in tests?**
 Transactions, unique indexes and geo queries are the risky parts, and mocks would hide them.

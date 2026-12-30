@@ -36,6 +36,8 @@ Send `Authorization: Bearer <accessToken>`. `/auth/refresh` and `/auth/logout` u
 | GET | `/api/tankers/:id/availability` | `pub.tankerAvailability` |
 | GET | `/api/geo/search` | `pub.geocode` |
 | GET | `/api/files/public/:id` | `pub.publicFile` |
+| GET, POST | `/api/track/:token` | `assist.trackInfo`, `assist.trackUpdate` |
+| POST | `/api/assistant` | `assist.ask` |
 
 ## Any signed-in user
 

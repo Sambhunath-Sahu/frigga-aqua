@@ -96,7 +96,7 @@ export function LiveProvider({ children }) {
 
 /**
  * Loads data and keeps it fresh. With "live", it refetches on matching socket events, and falls back to
- * polling every 20 seconds whenever the socket is down.
+ * polling every 20 seconds (live="location" also follows the driver) whenever the socket is down.
  */
 export function useData(load, deps, { live = false, enabled = true } = {}) {
   const [state, setState] = useState({ data: null, error: null, loading: enabled });
@@ -115,7 +115,7 @@ export function useData(load, deps, { live = false, enabled = true } = {}) {
     }
   }, []);
   useEffect(() => { if (enabled) reload({ quiet: false }); else setState({ data: null, error: null, loading: false }); }, [enabled, ...deps]); // eslint-disable-line react-hooks/exhaustive-deps
-  useEffect(() => (live && enabled ? subscribe(() => reload()) : undefined), [live, enabled, subscribe, reload]);
+  useEffect(() => (live && enabled ? subscribe((e) => { if (e.event !== 'order:location' || live === 'location') reload(); }) : undefined), [live, enabled, subscribe, reload]);
   useEffect(() => {
     if (!live || !enabled || connected) return undefined;
     const t = setInterval(() => reload(), 20_000);

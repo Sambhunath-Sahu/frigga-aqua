@@ -4,6 +4,7 @@ import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-do
 import { useAuth, useCart, useConfig, useData, useDeliveryLocation, useLive, useToast } from '../context/index.jsx';
 import { api } from '../lib/api.js';
 import { dateTime } from '../lib/format.js';
+import { Assistant } from './Assistant.jsx';
 import { PointPicker } from './maps.jsx';
 import { Button, Modal, Spinner } from './ui.jsx';
 
@@ -75,7 +76,7 @@ export function Layout() {
   const { user, logout } = useAuth();
   const { count } = useCart();
   const { location, openPicker } = useDeliveryLocation();
-  const { support, payments } = useConfig();
+  const { support, payments, demo } = useConfig();
   const [menu, setMenu] = useState(false);
   const { pathname } = useLocation();
   const navigate = useNavigate();
@@ -89,6 +90,7 @@ export function Layout() {
     <div className="flex min-h-dvh flex-col">
       <a href="#main" className="sr-only z-50 rounded-lg bg-white p-3 focus:not-sr-only focus:fixed focus:left-3 focus:top-3">Skip to content</a>
       {payments.mode === 'test' && <p className="bg-amber-100 px-4 py-1.5 text-center text-sm font-medium text-amber-950">Payments are in test mode. No real money is charged.</p>}
+      {demo && <p className="bg-sky-100 px-4 py-1.5 text-center text-sm font-medium text-deep">Demo site. Suppliers marked "Demo data" are not real, and nothing will be delivered.</p>}
       <header className="sticky top-0 z-30 border-b border-line bg-white">
         <div className="wrap flex h-16 items-center gap-2">
           <Logo />
@@ -121,6 +123,7 @@ export function Layout() {
       </header>
       <main id="main" className="flex-1"><Suspense fallback={<Spinner />}><Outlet /></Suspense></main>
       <LocationDialog />
+      <Assistant />
       <footer className="mt-16 bg-ink text-sky-100">
         <div className="wrap grid gap-8 py-10 text-[15px] sm:grid-cols-[1.4fr_1fr_1fr]">
           <div><Logo light /><p className="mt-3 max-w-xs">One Platform. Every Water Need.</p><p className="mt-2 max-w-xs text-sm text-sky-200/80">A Frigga Cloud Labs marketplace. Water is sold and delivered by independent suppliers in Bengaluru.</p></div>

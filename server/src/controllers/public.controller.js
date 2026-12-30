@@ -24,7 +24,7 @@ export const config = async (req, res) => ok(res, {
   localities: LOCALITIES, operatingArea: OPERATING_AREA, productSizes: PRODUCT_SIZES, tankerCapacities: TANKER_CAPACITIES,
   waterUsages: WATER_USAGES, waterSources: WATER_SOURCES, documentTypes: DOCUMENT_TYPES,
   requiredDocuments: { supplier: REQUIRED_SUPPLIER_DOCS, tanker: REQUIRED_TANKER_DOCS },
-  payments: { online: env.paymentsConfigured, mode: env.paymentMode }, email: env.emailConfigured, requireEmailVerification: env.REQUIRE_EMAIL_VERIFICATION,
+  payments: { online: env.paymentsConfigured, mode: env.paymentMode }, email: env.emailConfigured, demo: env.DEMO_MODE, requireEmailVerification: env.REQUIRE_EMAIL_VERIFICATION,
   support: { email: env.SUPPORT_EMAIL ?? null, phone: env.SUPPORT_PHONE ?? null, address: env.BUSINESS_ADDRESS ?? null },
 });
 

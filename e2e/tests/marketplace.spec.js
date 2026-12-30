@@ -162,8 +162,27 @@ test('the order appears for the supplier by itself, and every step reaches the c
   await shot(supplier, '06-supplier-orders');
   await supplier.getByRole('button', { name: 'Out for delivery' }).click();
   await expect(customer.locator('[aria-current=step]')).toContainText('Out for delivery');
+
+  // The driver opens the link on a phone and shares a real browser position. No sign-in.
+  const link = await supplier.getByRole('link', { name: 'Open', exact: true }).getAttribute('href');
+  const driver = await person(supplier.context().browser(), { viewport: { width: 390, height: 800 }, geolocation: { latitude: 12.93, longitude: 77.62 } });
+  await driver.goto(link);
+  await driver.getByRole('button', { name: 'Share my live location' }).click();
+  await expect(driver.getByText('Last sent')).toBeVisible();
+  await expect(customer.getByRole('heading', { name: 'Live location' })).toBeVisible();
+  await expect(customer.getByText(/3\.\d km/).first()).toBeVisible();
+  await shot(driver, '11-driver-sharing');
+  await customer.getByRole('button', { name: 'Ask Frigga Aqua' }).click();
+  await customer.getByLabel('Your question').fill('Where is my water now and how long will it take?');
+  await customer.getByRole('button', { name: 'Send' }).click();
+  await expect(customer.getByText(/The driver is 3\.\d km from your address/)).toBeVisible();
   await shot(customer, '04-order-tracking');
+  await customer.getByRole('button', { name: 'Close chat' }).click();
   await supplier.getByRole('button', { name: 'Mark delivered' }).click();
+  await expect(customer.getByRole('heading', { name: 'Live location' })).toHaveCount(0);
+  await driver.reload();
+  await expect(driver.getByText('This delivery is finished')).toBeVisible();
+  await driver.context().close();
   await customer.getByRole('button', { name: 'Yes, confirm delivery' }).click();
   await customer.getByRole('radio', { name: '5 out of 5' }).click();
   await customer.getByRole('button', { name: 'Submit rating' }).click();

@@ -12,6 +12,10 @@ Do the steps in order. Type secrets only into each provider's own dashboard, nev
 
 For real customers, use at least a paid Render instance. Change `plan: free` in `render.yaml` when you decide.
 
+## Demo site or real business?
+
+`render.yaml` is set up as a **public demo**: `APP_ENV=staging` with `DEMO_MODE=true`. On first start it adds suppliers labelled "Demo data" and three accounts, `customer@demo.local`, `supplier@demo.local` and `admin@demo.local`, all with your `DEMO_PASSWORD`. Share the admin login privately, not in the README. For real customers, create a second service and database with `APP_ENV=production` and without `DEMO_MODE`, then follow every step below.
+
 ## 1. GitHub
 
 ```bash

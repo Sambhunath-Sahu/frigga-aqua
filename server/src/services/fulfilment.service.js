@@ -1,7 +1,7 @@
 import { env } from '../config/env.js';
 import { logger } from '../config/logger.js';
 import { inTransaction } from '../config/db.js';
-import { FAILED_STATUSES, ORDER_STATUS as S, PAYMENT_WINDOW_MINUTES, TRANSITIONS } from '../constants.js';
+import { CLOSED_STATUSES, FAILED_STATUSES, ORDER_STATUS as S, PAYMENT_WINDOW_MINUTES, TRANSITIONS } from '../constants.js';
 import { Cart, Order, Payment, Product, Supplier, Tanker, TankerSlot } from '../models/index.js';
 import { badRequest, conflict, forbidden, isDuplicateKey, notFound } from '../utils/errors.js';
 import { referenceNo } from '../utils/crypto.js';
@@ -209,7 +209,7 @@ async function changeStatus(kind, id, from, to, { by, note, set = {} }) {
     // "from" is part of the filter: if two people act at once, only one of them wins.
     const updated = await modelFor(kind).findOneAndUpdate(
       { _id: id, status: from },
-      { $set: { status: to, ...set }, $push: { history: { status: to, by, note } } }, { returnDocument: 'after', session },
+      { $set: { status: to, ...set }, ...(CLOSED_STATUSES.includes(to) && { $unset: { liveLocation: 1 } }), $push: { history: { status: to, by, note } } }, { returnDocument: 'after', session },
     );
     if (!updated) return null;
     if (FAILED_STATUSES.includes(to)) await release(kind, updated, session);

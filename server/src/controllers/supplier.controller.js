@@ -1,5 +1,6 @@
 import { ACTIVE_STATUSES, CLOSED_STATUSES, CONTACT_VISIBLE_STATUSES, ORDER_STATUS as S } from '../constants.js';
 import { Complaint, Product, Tanker, TankerBooking } from '../models/index.js';
+import { trackingToken } from '../services/tracking.service.js';
 import { supplierOverview } from '../services/analytics.service.js';
 import { isPotable, requiredSupplierDocs, supplierCompliance, tankerCompliance } from '../services/compliance.service.js';
 import * as fulfilment from '../services/fulfilment.service.js';
@@ -136,13 +137,14 @@ export async function uploadTankerDocument(req, res) {
 /* Orders */
 
 /** Before accepting, a supplier sees the area and distance only. Contact details appear after acceptance. */
-export function forSupplier(doc) {
+export function forSupplier(doc, kind) {
   const o = doc.toObject?.() ?? { ...doc };
   delete o.idempotencyKey;
   if (!CONTACT_VISIBLE_STATUSES.includes(o.status)) {
     const { locality, pincode } = o.address;
     o.address = { locality, pincode };
   }
+  if (o.driver?.name && ACTIVE_STATUSES.includes(o.status)) o.trackingToken = trackingToken(kind, o._id);
   return o;
 }
 export async function listOrders(req, res) {
@@ -151,13 +153,13 @@ export async function listOrders(req, res) {
     new: S.PENDING, active: { $in: ACTIVE_STATUSES.filter((s) => s !== S.PENDING) }, closed: { $in: CLOSED_STATUSES }, all: { $nin: [S.PAYMENT_PENDING, S.EXPIRED] },
   }[state];
   const { items, meta } = await paginate(modelFor(kind), { supplier: req.supplier._id, status }, { ...page, populate: [{ path: 'payment', select: 'status mode method' }] });
-  ok(res, items.map(forSupplier), meta);
+  ok(res, items.map((o) => forSupplier(o, kind)), meta);
 }
 export async function changeOrderStatus(req, res) {
   const { kind, id } = req.valid.params;
   const { status, driverId, reason } = req.valid.body;
   const doc = await fulfilment.findOwn(kind, id, { supplier: req.supplier._id });
-  ok(res, forSupplier(await fulfilment.transition(kind, doc, status, { role: 'supplier', supplier: req.supplier, driverId, reason })));
+  ok(res, forSupplier(await fulfilment.transition(kind, doc, status, { role: 'supplier', supplier: req.supplier, driverId, reason }), kind));
 }
 
 /* Complaints */

@@ -170,7 +170,7 @@ export async function listOrders(req, res) {
   const { kind, state, q, ...page } = req.valid.query;
   const status = { active: { $in: ACTIVE_STATUSES }, cancelled: { $in: [S.CANCELLED, S.REJECTED] }, delivered: S.DELIVERED }[state];
   const { items, meta } = await paginate(modelFor(kind), { ...(status && { status }), ...contains(q, 'number') }, {
-    ...page, populate: [{ path: 'supplier', select: 'businessName phone' }, { path: 'customer', select: 'name phone' }, { path: 'payment', select: 'status mode method' }],
+    ...page, select: '-liveLocation', populate: [{ path: 'supplier', select: 'businessName phone' }, { path: 'customer', select: 'name phone' }, { path: 'payment', select: 'status mode method' }],
   });
   ok(res, items, meta);
 }

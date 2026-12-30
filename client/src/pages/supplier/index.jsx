@@ -53,6 +53,8 @@ function OrderCard({ kind, o, drivers, onDone }) {
   const next = flow.includes(o.status) ? flow[flow.indexOf(o.status) + 1] : null;
   const move = async (status, extra) => { if (await run(status, () => api.post(`/supplier/orders/${kind}/${o._id}/status`, { status, ...extra }), `${o.number}: ${label(status).toLowerCase()}`)) setDialog(null); onDone(); };
   const stop = o.status === 'PENDING' ? 'REJECTED' : 'CANCELLED';
+  const toast = useToast();
+  const driverUrl = o.trackingToken && `${window.location.origin}/drive/${o.trackingToken}`;
   const active = drivers.filter((d) => d.active);
   return (
     <li className="card p-4">
@@ -72,6 +74,9 @@ function OrderCard({ kind, o, drivers, onDone }) {
         {o.address.location && <a target="_blank" rel="noreferrer" href={`https://www.google.com/maps/dir/?api=1&destination=${o.address.location.coordinates[1]},${o.address.location.coordinates[0]}`} className="inline-flex items-center rounded-lg border border-line px-3 py-1.5 text-sm font-semibold hover:bg-mist">Directions</a>}
         {o.status !== 'FILLING' && <Button small variant="ghost" onClick={() => setDialog('stop')}>{stop === 'REJECTED' ? 'Reject' : 'Cannot fulfil'}</Button>}
       </div>}
+      {driverUrl && <div className="mt-3 flex flex-wrap items-center gap-2 rounded-xl bg-mist p-3 text-sm"><span className="font-medium">Live tracking link for {o.driver.name}:</span>
+        <a target="_blank" rel="noreferrer" href={`https://wa.me/${o.driver.phone.slice(1)}?text=${encodeURIComponent(`Delivery ${o.number}. Open this link and share your live location: ${driverUrl}`)}`} className="rounded-lg border border-line bg-white px-3 py-1.5 font-semibold">Send on WhatsApp</a>
+        <Button small variant="secondary" onClick={() => navigator.clipboard.writeText(driverUrl).then(() => toast('Link copied', 'success'), () => toast('Could not copy. Use the WhatsApp button.', 'error'))}>Copy link</Button><a href={driverUrl} target="_blank" rel="noreferrer" className="font-semibold text-brand">Open</a></div>}
       {dialog === 'driver' && <Modal title="Assign a driver" onClose={() => setDialog(null)}>{active.length ? <><Field label="Driver"><select value={driverId} onChange={(e) => setDriverId(e.target.value)}><option value="">Choose</option>{active.map((d) => <option key={d._id} value={d._id}>{d.name}, {d.phone}</option>)}</select></Field><Button className="mt-5 w-full" disabled={!driverId} busy={busy === 'DRIVER_ASSIGNED'} onClick={() => move('DRIVER_ASSIGNED', { driverId })}>Assign</Button></> : <><p>Add a driver first.</p><Button to="/supplier/drivers" className="mt-4">Go to drivers</Button></>}</Modal>}
       {dialog === 'stop' && <Modal title={stop === 'REJECTED' ? 'Reject this order?' : 'Cancel this order?'} onClose={() => setDialog(null)}><p className="mb-4">The customer sees your reason. Any online payment is refunded in full.</p><Field label="Reason"><input value={reason} maxLength={300} onChange={(e) => setReason(e.target.value)} /></Field><Button variant="danger" className="mt-5" disabled={!reason.trim()} busy={busy === stop} onClick={() => move(stop, { reason })}>{stop === 'REJECTED' ? 'Reject order' : 'Cancel order'}</Button></Modal>}
     </li>

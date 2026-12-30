@@ -112,3 +112,25 @@ export function CoverageMap({ centre, suppliers }) {
   }, [centre?.lat, centre?.lng, suppliers, map]); // eslint-disable-line react-hooks/exhaustive-deps
   return <div ref={box} className="h-80 rounded-2xl border border-line" role="application" aria-label="Map of supplier service areas" />;
 }
+
+/** The driver's last real position and the delivery address. */
+export function TrackMap({ driver, home }) {
+  const box = useRef(null);
+  const map = useMap(box, 13);
+  const marks = useRef(null);
+  useEffect(() => {
+    const [d, h] = [[driver.lat, driver.lng], [home.lat, home.lng]];
+    if (!marks.current) {
+      marks.current = {
+        home: L.marker(h, { icon: icon('#0b2545'), alt: 'Your address' }).bindTooltip('Your address').addTo(map.current),
+        driver: L.marker(d, { icon: icon('#059669'), alt: 'Driver' }).bindTooltip('Driver', { permanent: true, direction: 'top', offset: [0, -34] }).addTo(map.current),
+        line: L.polyline([d, h], { color: '#0369a1', weight: 2, dashArray: '6 6' }).addTo(map.current),
+      };
+      map.current.fitBounds([d, h], { padding: [48, 48], maxZoom: 16, animate: false });
+    }
+    marks.current.driver.setLatLng(d);
+    marks.current.line.setLatLngs([d, h]);
+    if (!map.current.getBounds().contains(d)) map.current.fitBounds([d, h], { padding: [48, 48], maxZoom: 16, animate: false });
+  }, [driver.lat, driver.lng, home.lat, home.lng, map]);
+  return <div ref={box} className="h-72 rounded-xl border border-line" role="application" aria-label="Live map of the driver and your address" />;
+}

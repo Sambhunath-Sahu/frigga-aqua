@@ -5,6 +5,7 @@ import { connectDb, syncIndexes } from './config/db.js';
 import { env } from './config/env.js';
 import { logger } from './config/logger.js';
 import { attachSocket, closeSocket } from './realtime/socket.js';
+import { seedDemo } from './demo/seed.js';
 import { expireUnpaid } from './services/fulfilment.service.js';
 import { flushEmails } from './services/notification.service.js';
 
@@ -13,6 +14,8 @@ process.on('uncaughtException', (err) => { logger.fatal({ err }, 'Uncaught excep
 
 await connectDb(env.MONGODB_URI);
 await syncIndexes(); // Only adds missing indexes. It never drops anything.
+
+if (env.DEMO_MODE) await seedDemo();
 
 const server = http.createServer(createApp());
 attachSocket(server);

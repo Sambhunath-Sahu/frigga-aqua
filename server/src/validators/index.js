@@ -89,6 +89,12 @@ export const complaint = {
 export const verifyPayment = { body: z.object({ gatewayOrderId: text(60), gatewayPaymentId: text(60), signature: text(200) }) };
 export const paymentFailure = { body: z.object({ gatewayOrderId: text(60), gatewayPaymentId: optText(60), reason: optText(300) }) };
 
+/* Live tracking and assistant */
+const token = z.string().regex(/^(order|booking)\.[a-f\d]{24}\.[a-f\d]{40}$/, 'This link is not valid');
+export const trackParam = { params: z.object({ token }) };
+export const trackUpdate = { ...trackParam, body: z.object({ ...coord, accuracyM: z.number().min(0).max(100_000).optional() }) };
+export const assistant = { body: z.object({ message: text(500), lat: coord.lat.optional(), lng: coord.lng.optional() }) };
+
 /* Supplier */
 export const supplierProfile = {
   body: z.object({

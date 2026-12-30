@@ -1,0 +1,112 @@
+import { afterAll, beforeAll, beforeEach, describe, expect, test } from '@jest/globals';
+import { boot, HSR } from './helpers/app.js';
+
+let t; let adm; let s; let c;
+beforeAll(async () => { t = await boot(); adm = await t.admin(); s = await t.approvedSupplier(adm); });
+afterAll(() => t.shutdown());
+beforeEach(async () => { c = await t.customer(); });
+
+const ask = async (who, message, at = HSR) => (await who.post('/api/assistant').send({ message, ...at })).body.data;
+async function onTheWay() {
+  const id = (await t.order(c, (await t.product(s))._id)).body.data.order._id;
+  for (const st of ['ACCEPTED', 'PREPARING', 'DRIVER_ASSIGNED']) await t.step(s, 'order', id, st);
+  const find = async () => (await s.get('/api/supplier/orders?state=active&limit=100')).body.data.find((o) => o._id === id);
+  return { id, token: (await find()).trackingToken, go: () => t.step(s, 'order', id, 'OUT_FOR_DELIVERY') };
+}
+const post = (token, at) => t.api.post(`/api/track/${token}`).send(at);
+const detail = async (id, who = c) => (await who.get(`/api/customer/orders/order/${id}`)).body.data;
+
+describe('live location', () => {
+  test('is accepted only while on the way, shown to the customer, and wiped on delivery', async () => {
+    const { id, token, go } = await onTheWay();
+    const depot = { lat: 12.93, lng: 77.62 };
+    expect((await post(token, depot)).body.error.code).toBe('NOT_ON_THE_WAY');
+    await go();
+    expect((await detail(id)).tracking).toBeNull();
+    expect((await post(token, depot)).body.data.saved).toBe(true);
+    const { tracking } = await detail(id);
+    expect(tracking).toMatchObject({ ...depot, stale: false });
+    expect(tracking.distanceKm).toBeCloseTo(3.3, 0);
+    expect(tracking.eta.maxMinutes).toBeGreaterThan(tracking.eta.minMinutes);
+    expect((await post(token, HSR)).body.data.saved).toBe(false); // throttled
+
+    await t.step(s, 'order', id, 'DELIVERED');
+    expect((await post(token, HSR)).status).toBe(404);
+    expect((await t.models.Order.findById(id)).liveLocation).toBeUndefined();
+  });
+
+  test('an old position is marked stale instead of passing as live', async () => {
+    const { id, token, go } = await onTheWay(); await go(); await post(token, HSR);
+    await t.models.Order.updateOne({ _id: id }, { 'liveLocation.at': new Date(Date.now() - 10 * 60_000) });
+    expect((await detail(id)).tracking.stale).toBe(true);
+    expect((await ask(c, 'where is my order')).reply).toMatch(/last seen .*10 min ago/);
+  });
+
+  test('a forged link is refused, and the customer never receives the driver link', async () => {
+    const { id, token, go } = await onTheWay(); await go();
+    expect((await post(token.slice(0, -4) + (token.endsWith('0000') ? '1111' : '0000'), HSR)).status).toBe(404);
+    expect(JSON.stringify(await detail(id))).not.toContain(token.split('.')[2]);
+  });
+});
+
+describe('assistant: my orders', () => {
+  test.each(['Where is my water now?', 'track my order', 'mera pani kahan hai', 'where is the driver location of my delivery', 'order status'])('"%s" gives the real status', async (q) => {
+    await t.order(c, (await t.product(s))._id, 2);
+    expect((await ask(c, q)).reply).toMatch(/waiting for the supplier|No driver has been assigned/);
+  });
+
+  test('gives the live distance and time from the driver\'s position', async () => {
+    const { token, go } = await onTheWay(); await go(); await post(token, { lat: 12.93, lng: 77.62 });
+    const { reply, links } = await ask(c, 'How long will it take?');
+    expect(reply).toMatch(/3\.\d km from your address/);
+    expect(reply).toMatch(/current position it should take about/);
+    expect(links[0].to).toMatch(/^\/orders\/order\//);
+    expect((await ask(c, 'who is the driver')).reply).toMatch(/Driver One.*\+919876543210/);
+  });
+
+  test('says so when there is no live location, rather than guessing', async () => {
+    const { go } = await onTheWay(); await go();
+    expect((await ask(c, 'where is it now')).reply).toMatch(/not sharing a live location/);
+  });
+
+  test('knows whether an order can still be cancelled, and never cancels it', async () => {
+    const { id } = (await t.order(c, (await t.product(s))._id)).body.data.order; const real = (await t.models.Order.findOne({ customer: c.user._id }))._id;
+    expect((await ask(c, 'cancel my order')).reply).toMatch(/can still be cancelled/);
+    expect((await t.models.Order.findById(id ?? real)).status).toBe('PENDING');
+    for (const st of ['ACCEPTED', 'PREPARING']) await t.step(s, 'order', real, st);
+    expect((await ask(c, 'can i cancel?')).reply).toMatch(/too late/);
+  });
+
+  test('will not reveal another customer\'s order, even with its number', async () => {
+    const { number } = (await t.order(c, (await t.product(s))._id)).body.data.order;
+    const { reply } = await ask(await t.customer(), `where is ${number}`);
+    expect(reply).toBe(`I cannot find ${number} in your account. Please check the number.`);
+    expect((await ask(t.api, `where is ${number}`)).reply).toMatch(/sign in/);
+  });
+});
+
+describe('assistant: everything else', () => {
+  test('prices, stock and tankers come from the database', async () => {
+    await t.product(s, { name: 'Assist Can', pricePaise: 6100, stock: 9 });
+    expect((await ask(t.api, 'price of 20 litre can')).reply).toMatch(/Assist Can 20L, ₹61 .*9 in stock/);
+    await t.verifiedTanker(adm, s, { capacityLitres: 12000 });
+    expect((await ask(t.api, '12,000 litre tanker price')).reply).toMatch(/12,000 litre, ₹900/);
+    expect((await ask(t.api, '7000 litre tanker')).reply).toMatch(/do not have a 7,000 litre/);
+    expect((await ask(t.api, 'tanker price', {})).reply).toMatch(/Set your delivery location/);
+  });
+
+  test.each([
+    ['can I drink the tanker water?', /do not drink/], ['How can I pay?', /Razorpay/], ['what is your refund policy', /refunded in full/], ['I want to become a supplier', /Register your business/],
+    ['the water has a bad smell', /Raise a complaint/], ['which suppliers are near me', /deliver/], ['are suppliers verified', /FSSAI/], ['hello', /^Hello/], ['forgot my password', /reset link/],
+    ['who won the cricket match', /only help with Frigga Aqua/], ['<script>alert(1)</script>', /only help/],
+  ])('"%s"', async (q, expected) => { expect((await ask(t.api, q)).reply).toMatch(expected); });
+
+  test('suppliers get their own numbers', async () => { expect((await ask(s, 'order status')).reply).toMatch(/new orders to answer/); });
+});
+
+test('demo data can be added once', async () => {
+  const { seedDemo } = await import('../src/demo/seed.js');
+  expect(await seedDemo()).toBe(true);
+  expect(await seedDemo()).toBe(false);
+  expect(await t.models.Supplier.countDocuments({ isDemo: true })).toBe(3);
+});
