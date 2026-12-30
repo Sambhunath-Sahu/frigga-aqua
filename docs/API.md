@@ -30,6 +30,7 @@ Send `Authorization: Bearer <accessToken>`. `/auth/refresh` and `/auth/logout` u
 | GET | `/api/config` | `pub.config` |
 | GET | `/api/products` | `pub.products` |
 | GET | `/api/suppliers` | `pub.suppliers` |
+| GET | `/api/suppliers/nearest` | `pub.nearest` |
 | GET | `/api/suppliers/:id` | `pub.supplierDetail` |
 | GET | `/api/suppliers/:id/reviews` | `pub.supplierReviews` |
 | GET | `/api/tankers` | `pub.tankers` |
@@ -104,7 +105,9 @@ Send `Authorization: Bearer <accessToken>`. `/auth/refresh` and `/auth/logout` u
 | GET | `/api/admin/customers/:id` | `admin.customerDetail` |
 | PATCH | `/api/admin/customers/:id` | `admin.setCustomerActive` |
 | GET | `/api/admin/suppliers` | `admin.listSuppliers` |
+| POST | `/api/admin/suppliers` | `admin.addSupplier` |
 | GET | `/api/admin/suppliers/:id` | `admin.supplierDetail` |
+| POST | `/api/admin/suppliers/:id/documents` | `admin.addSupplierDocument` |
 | POST | `/api/admin/suppliers/:id/decision` | `admin.decideSupplier` |
 | POST | `/api/admin/suppliers/:id/documents/:docId` | `admin.reviewSupplierDocument` |
 | GET | `/api/admin/tankers` | `admin.listTankers` |

@@ -11,7 +11,7 @@ Run on 31 December 2026, Node.js 22, MongoDB 8.0.40 as a real replica set, Chrom
 | `npm audit`, production dependencies | 0 known vulnerabilities, server and client |
 | Clean production install, start, health check, shutdown | Passed |
 
-Server coverage is about 90% of lines. The least covered file is `storage.service.js`, because its Cloudinary branch needs an account.
+Every test case is listed by ID in the [README](../README.md#test-cases). Server coverage is 92% of lines, 89% of statements, 88% of functions and 73% of branches. The least covered file is `storage.service.js`, because its Cloudinary branch needs an account.
 
 ## Highlights
 
@@ -42,7 +42,7 @@ Server coverage is about 90% of lines. The least covered file is `storage.servic
 ## Not tested
 
 - Real Razorpay, Cloudinary, SMTP and OpenStreetMap address search. Local stand-ins replaced them.
-- On the live site, only health, page loads, location, product search and signed-out chat were checked. Signed-in ordering and tracking were tested locally.
+- On the live site, the signed-out checks listed in the README were run. Signed-in ordering, checkout, tracking and admin pages were tested locally, not on the live site.
 - Safari and Firefox, load, screen readers, and a third-party security review.
 - The backup and restore commands.
 - Audit findings remain in Jest's own dependencies. They are used only for testing and are not deployed.
