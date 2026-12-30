@@ -1,0 +1,37 @@
+@import "tailwindcss";
+@import "@fontsource-variable/figtree";
+
+@theme {
+  --font-sans: "Figtree Variable", ui-sans-serif, system-ui, sans-serif;
+  --color-ink: #0b2545;
+  --color-deep: #075985;
+  --color-brand: #0369a1;
+  --color-mist: #f0f9ff;
+  --color-line: #d5e6f2;
+  --color-soft: #51657c;
+}
+
+@layer base {
+  body { @apply bg-white text-ink antialiased; }
+  h1, h2, h3 { text-wrap: balance; letter-spacing: -0.02em; }
+  button, summary, [role="tab"] { cursor: pointer; }
+  :focus-visible { outline: 3px solid #38bdf8; outline-offset: 2px; }
+  dialog::backdrop { background: rgb(11 37 69 / .5); }
+  dialog { margin: auto; }
+}
+
+@layer components {
+  .input { @apply w-full rounded-lg border border-line bg-white px-3 py-2.5 text-[15px] placeholder:text-slate-400 focus:border-brand disabled:bg-slate-50; }
+  .card { @apply rounded-2xl border border-line bg-white; }
+  .wrap { @apply mx-auto w-full max-w-6xl px-4 sm:px-6; }
+}
+
+/* The water level: the one visual motif, used for tanker sizes and order progress. */
+.level { position: relative; overflow: hidden; background: #e0f2fe; }
+.level > i { position: absolute; inset: auto 0 0 0; background: linear-gradient(#38bdf8, #0369a1); transition: height .5s ease; }
+.level > i::before {
+  content: ""; position: absolute; left: 0; width: 200%; height: 7px; top: -6px;
+  background: radial-gradient(circle at 10px 10px, #38bdf8 10px, transparent 10.5px) 0 0 / 20px 7px repeat-x;
+}
+.leaflet-container { font-family: inherit; z-index: 0; }
+@media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
