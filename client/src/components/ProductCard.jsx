@@ -17,7 +17,7 @@ export function Stepper({ value, min = 1, max, onChange, busy, name }) {
 }
 
 export function ProductCard({ product: p, showSupplier = true }) {
-  const { user } = useAuth();
+  const { user, ready } = useAuth();
   const { cart, setItem } = useCart();
   const toast = useToast();
   const navigate = useNavigate();
@@ -47,7 +47,7 @@ export function ProductCard({ product: p, showSupplier = true }) {
         </div>}
         <div className="mt-auto flex items-end justify-between gap-2 pt-4">
           <div><p className="text-lg font-bold tabular-nums">{rupees(p.pricePaise)}</p><p className={`text-sm ${p.stock <= 5 ? 'font-semibold text-amber-800' : 'text-soft'}`}>{p.stock ? `${p.stock} in stock` : 'Out of stock'}</p></div>
-          {inCart ? <Stepper name={p.name} value={inCart} min={p.minOrderQty} max={p.stock} busy={busy} onChange={(n) => set(n)} /> : <Button small busy={busy} disabled={!p.stock} onClick={() => set(p.minOrderQty)} aria-label={`Add ${p.name} ${p.size} to cart`}>Add{p.minOrderQty > 1 ? ` ${p.minOrderQty}` : ''}</Button>}
+          {inCart ? <Stepper name={p.name} value={inCart} min={p.minOrderQty} max={p.stock} busy={busy} onChange={(n) => set(n)} /> : <Button small busy={busy} disabled={!p.stock || !ready} onClick={() => set(p.minOrderQty)} aria-label={`Add ${p.name} ${p.size} to cart`}>Add{p.minOrderQty > 1 ? ` ${p.minOrderQty}` : ''}</Button>}
         </div>
       </div>
       {replace && <Modal title="Start a new cart?" onClose={() => setReplace(false)}><p>Your cart has items from {cart?.supplier?.businessName ?? 'another supplier'}. Each order comes from one supplier, so adding this will empty the cart first.</p><div className="mt-5 flex gap-3"><Button busy={busy} onClick={() => set(p.minOrderQty, true)}>Start new cart</Button><Button variant="secondary" onClick={() => setReplace(false)}>Keep current cart</Button></div></Modal>}

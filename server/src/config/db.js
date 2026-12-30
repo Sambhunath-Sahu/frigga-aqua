@@ -1,4 +1,5 @@
 import mongoose from 'mongoose';
+import { env } from './env.js';
 import { logger } from './logger.js';
 
 mongoose.set('strictQuery', true);
@@ -6,7 +7,7 @@ mongoose.set('strictQuery', true);
 export async function connectDb(uri) {
   mongoose.connection.on('disconnected', () => logger.warn('MongoDB disconnected'));
   mongoose.connection.on('reconnected', () => logger.info('MongoDB reconnected'));
-  await mongoose.connect(uri, { serverSelectionTimeoutMS: 10000, autoIndex: false });
+  await mongoose.connect(uri, { serverSelectionTimeoutMS: 10000, autoIndex: false, ...(env.MONGODB_DB && { dbName: env.MONGODB_DB }) });
   // Orders and bookings depend on transactions, so refuse to start on a standalone server.
   const hello = await mongoose.connection.db.admin().command({ hello: 1 });
   if (!hello.setName && hello.msg !== 'isdbgrid') {

@@ -1,9 +1,10 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { AddressChoice, PaymentChoice, usePlace } from '../components/Checkout.jsx';
 import { Button, Check, DemoBadge, Empty, Field, Loaded, Modal, Note, PageTitle, Rating, Verified, WaterClass } from '../components/ui.jsx';
 import { useAuth, useConfig, useData, useDeliveryLocation, useToast } from '../context/index.jsx';
 import { api } from '../lib/api.js';
+import { draft } from '../lib/draft.js';
 import { dateTime, eta, label, litres, plural, rupees } from '../lib/format.js';
 import { TankerMotion, TankerSize } from '../components/art.jsx';
 import { NoneHere } from '../components/NoneHere.jsx';
@@ -19,7 +20,7 @@ function BookDialog({ tanker: t, usage, startsAt, onClose, onTaken }) {
   const { place, busy, errorNode } = usePlace((b) => api.post('/customer/bookings', b));
   const potable = t.classification === 'potable_verified';
   // The price depends on the exact address, so it is quoted again for the address chosen here.
-  const address = user.addresses.find((a) => a._id === addressId);
+  const address = user?.addresses.find((a) => a._id === addressId);
   const quote = useData(async () => {
     const [lng, lat] = address.location.coordinates;
     const list = await api.get('/tankers', { lat, lng, capacity: t.capacityLitres, usage, startsAt });
@@ -53,15 +54,16 @@ function BookDialog({ tanker: t, usage, startsAt, onClose, onTaken }) {
 export default function Tankers() {
   const { location, openPicker } = useDeliveryLocation();
   const { tankerCapacities, waterUsages } = useConfig();
-  const { user } = useAuth();
+  const { user, ready: signedIn } = useAuth();
   const toast = useToast();
   const navigate = useNavigate();
   const here = useLocation();
-  const [f, setF] = useState({ capacity: 5000, usage: 'domestic', when: 'now', at: '', potableOnly: false, sort: 'price' });
+  const [f, setF] = useState(() => ({ capacity: 5000, usage: 'domestic', when: 'now', at: '', potableOnly: false, sort: 'price', ...draft.load('tankers') }));
+  useEffect(() => { draft.save('tankers', f); }, [f]);
   const [booking, setBooking] = useState(null);
   const startsAt = f.when === 'later' && f.at ? new Date(`${f.at}:00+05:30`).toISOString() : undefined;
   const ready = Boolean(location) && (f.when === 'now' || Boolean(startsAt));
-  const state = useData(() => api.get('/tankers', { lat: location.lat, lng: location.lng, capacity: f.capacity, usage: f.usage, startsAt, potableOnly: f.potableOnly || undefined, sort: f.sort }), [location?.lat, location?.lng, f.capacity, f.usage, startsAt, f.potableOnly, f.sort], { enabled: ready });
+  const state = useData(() => api.get('/tankers', { lat: location.lat, lng: location.lng, capacity: f.capacity, usage: f.usage, startsAt, potableOnly: f.potableOnly || undefined, sort: f.sort }), [location?.lat, location?.lng, f.capacity, f.usage, startsAt, f.potableOnly, f.sort], { enabled: ready, keep: true });
   const book = (t) => {
     if (!user) navigate('/login', { state: { from: here.pathname } });
     else if (user.role !== 'customer') toast('Sign in with a customer account to book.', 'error');
@@ -95,11 +97,11 @@ export default function Tankers() {
                     <p className="text-[15px]">Source: {label(t.waterSource)}. <span className="text-soft">{t.waterSourceDetails}</span></p>
                     <p className="flex flex-wrap gap-x-4 text-sm text-soft"><Rating avg={t.supplier.ratingAvg} count={t.supplier.ratingCount} /><span>{t.distanceKm} km away</span><span>{t.eta ? `About ${eta(t.eta)}` : 'Free at your time'}</span><span>Runs {t.hours.from === 0 && t.hours.to === 24 ? 'all day' : `${hourName(t.hours.from)} to ${hourName(t.hours.to)}`}</span></p>
                   </div>
-                  <div className="flex items-center justify-between gap-4 sm:flex-col sm:items-end"><span className="sm:text-right"><b className="block text-xl tabular-nums">{rupees(t.price.totalPaise)}</b><span className="text-sm text-soft">{t.price.extraKm ? `includes ${t.price.extraKm} km extra` : 'delivery included'}</span></span><Button onClick={() => book(t)}>Book</Button></div>
+                  <div className="flex items-center justify-between gap-4 sm:flex-col sm:items-end"><span className="sm:text-right"><b className="block text-xl tabular-nums">{rupees(t.price.totalPaise)}</b><span className="text-sm text-soft">{t.price.extraKm ? `includes ${t.price.extraKm} km extra` : 'delivery included'}</span></span><Button disabled={!signedIn} onClick={() => book(t)}>Book</Button></div>
                 </li>))}</ul></>}
             </Loaded>}
       </div>
-      {booking && <BookDialog tanker={booking} usage={f.usage} startsAt={startsAt} onClose={() => setBooking(null)} onTaken={state.reload} />}
+      {booking && user && <BookDialog tanker={booking} usage={f.usage} startsAt={startsAt} onClose={() => setBooking(null)} onTaken={state.reload} />}
     </div>
   );
 }

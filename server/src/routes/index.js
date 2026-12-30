@@ -32,6 +32,7 @@ publicRoutes.get('/health', pub.health);
 publicRoutes.get('/config', pub.config);
 publicRoutes.get('/products', validate(v.productSearch), pub.products);
 publicRoutes.get('/suppliers', validate(v.supplierSearch), pub.suppliers);
+publicRoutes.get('/suppliers/nearest', validate(v.supplierSearch), pub.nearest);
 publicRoutes.get('/suppliers/:id', validate(v.idParam), pub.supplierDetail);
 publicRoutes.get('/suppliers/:id/reviews', validate({ ...v.idParam, ...v.listQuery() }), pub.supplierReviews);
 publicRoutes.get('/tankers', validate(v.tankerSearch), pub.tankers);

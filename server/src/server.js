@@ -7,6 +7,7 @@ import { logger } from './config/logger.js';
 import { attachSocket, closeSocket } from './realtime/socket.js';
 import { seedIndia } from './demo/india.js';
 import { seedDemo } from './demo/seed.js';
+import { ensureFirstAdmin } from './services/firstAdmin.js';
 import { expireUnpaid } from './services/fulfilment.service.js';
 import { flushEmails } from './services/notification.service.js';
 
@@ -17,11 +18,12 @@ await connectDb(env.MONGODB_URI);
 await syncIndexes(); // Only adds missing indexes. It never drops anything.
 
 if (env.DEMO_MODE) await seedDemo();
+else await ensureFirstAdmin();
 
 const server = http.createServer(createApp());
 attachSocket(server);
 server.listen(env.PORT, '0.0.0.0', () => logger.info({
-  port: env.PORT, payments: env.paymentMode, email: env.emailConfigured, storage: env.cloudinaryConfigured ? 'cloudinary' : 'disk',
+  port: env.PORT, payments: env.paymentMode, email: env.emailConfigured, storage: env.cloudinaryConfigured ? 'cloudinary' : 'database',
 }, 'Frigga Aqua API listening'));
 
 // Runs behind the live site, so visitors never wait for it.

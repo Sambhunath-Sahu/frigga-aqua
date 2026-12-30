@@ -41,7 +41,7 @@ export function Register() {
   const { register } = useAuth();
   const { state } = useLocation();
   const done = useAfterSignIn();
-  const f = useForm({ name: '', email: '', phone: '', password: '' }, async (v) => done(await register(v)));
+  const f = useForm({ name: '', email: '', phone: '', password: '' }, async (v) => done(await register(v)), { draft: 'register' });
   return (
     <Shell title="Create your account">
       <form onSubmit={f.submit} className="space-y-4">
@@ -66,7 +66,7 @@ export function SupplierRegister() {
     if (!point) throw new Error('Set your business location on the map');
     await registerSupplier({ ...v, serviceRadiusKm: Number(v.serviceRadiusKm), services: { drinkingWater, tankerWater }, lat: point.lat, lng: point.lng });
     navigate('/supplier/profile', { replace: true });
-  });
+  }, { draft: 'supplier' });
   const names = (list) => list.map((t) => documentTypes[t]).join(', ');
   return (
     <Shell wide title="Become a supplier" sub="Customers will not see your business until our team has verified your documents.">

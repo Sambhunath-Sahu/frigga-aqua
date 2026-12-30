@@ -111,7 +111,7 @@ function ProductForm({ product, onClose, onDone }) {
     const body = { name: v.name, brand: v.brand || undefined, description: v.description || undefined, size: v.size, pricePaise: toPaise(v.price), stock: Number(v.stock), minOrderQty: Number(v.minOrderQty), available: v.available, imageUrl: v.imageUrl };
     await (product ? api.patch(`/supplier/products/${product._id}`, body) : api.post('/supplier/products', body));
     onDone();
-  });
+  }, { draft: `product:${product?._id ?? 'new'}` });
   const upload = async (e) => {
     const file = e.target.files[0];
     if (!file) return;
@@ -164,7 +164,7 @@ function TankerForm({ tanker, onClose, onDone }) {
     const body = { registrationNumber: v.registrationNumber, capacityLitres: Number(v.capacityLitres), waterSource: v.waterSource, waterSourceDetails: v.waterSourceDetails, declaredPotable: v.declaredPotable, usages: v.usages, basePricePaise: toPaise(v.base), perKmPaise: toPaise(v.perKm), includedKm: Number(v.includedKm), serviceRadiusKm: Number(v.serviceRadiusKm), tripMinutes: Number(v.tripMinutes), hours: { from: Number(v.from), to: Number(v.to) }, available: v.available };
     await (tanker ? api.patch(`/supplier/tankers/${tanker._id}`, body) : api.post('/supplier/tankers', body));
     onDone();
-  });
+  }, { draft: `tanker:${tanker?._id ?? 'new'}` });
   const toggle = (u) => f.setValues((v) => ({ ...v, usages: v.usages.includes(u) ? v.usages.filter((x) => x !== u) : [...v.usages, u] }));
   const num = (name, text, props) => <Field label={text} error={f.errors[name]}><input required type="number" {...props} {...f.bind(name)} /></Field>;
   return (
@@ -238,7 +238,7 @@ function BusinessForm({ p, onSaved }) {
   const f = useForm({ businessName: p.businessName, address: p.address, locality: p.locality, ...placeAt(states, { city: p.city, state: p.state }, { lat, lng }), serviceRadiusKm: p.serviceRadiusKm, prepMinutes: p.prepMinutes, fee: fromPaise(p.deliveryFeePaise), free: fromPaise(p.freeDeliveryAbovePaise), codSupported: p.codSupported, ...p.services, point: { lat, lng } }, async (v) => {
     await api.patch('/supplier/profile', { businessName: v.businessName, address: v.address, locality: v.locality, city: v.city, state: v.state, serviceRadiusKm: Number(v.serviceRadiusKm), prepMinutes: Number(v.prepMinutes), deliveryFeePaise: toPaise(v.fee), freeDeliveryAbovePaise: v.free === '' ? null : toPaise(v.free), codSupported: v.codSupported, services: { drinkingWater: v.drinkingWater, tankerWater: v.tankerWater }, lat: v.point.lat, lng: v.point.lng });
     toast('Business details saved', 'success'); onSaved();
-  });
+  }, { draft: 'business' });
   return (
     <form onSubmit={f.submit} className="card space-y-4 p-5"><h2 className="text-lg font-bold">Business details</h2>
       <div className="grid gap-4 sm:grid-cols-2">

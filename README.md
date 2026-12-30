@@ -63,7 +63,7 @@ Payment, email and file storage switch on when you add their keys. Without keys 
 ## Tests
 
 ```bash
-cd server && npm test                # 133 API, database, security and concurrency tests
+cd server && npm test                # 136 API, database, security and concurrency tests
 cd client && npm test                # 3 unit tests
 cd client && npm run build && cd ../e2e && npm install && npx playwright install chromium && npm test   # 11 browser tests
 ```

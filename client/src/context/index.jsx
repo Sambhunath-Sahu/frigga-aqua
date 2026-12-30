@@ -1,5 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { io } from 'socket.io-client';
+import { draft } from '../lib/draft.js';
 import { api, getAccessToken, refreshSession, setAccessToken, setSignedOutHandler } from '../lib/api.js';
 
 const store = {
@@ -20,7 +21,7 @@ export function ToastProvider({ children }) {
   return (
     <ToastContext.Provider value={show}>
       {children}
-      <div role="status" className="pointer-events-none fixed inset-x-4 bottom-4 z-50 flex flex-col items-center gap-2">
+      <div role="status" className="pointer-events-none fixed inset-x-4 bottom-20 z-50 lg:bottom-4 flex flex-col items-center gap-2">
         {toasts.map((t) => (
           <p key={t.id} className={`max-w-md rounded-xl px-4 py-3 text-sm font-medium text-white shadow-lg ${t.tone === 'error' ? 'bg-red-700' : t.tone === 'success' ? 'bg-emerald-700' : 'bg-ink'}`}>{t.message}</p>
         ))}
@@ -35,10 +36,23 @@ export const useConfig = () => useContext(ConfigContext);
 export function ConfigProvider({ children, fallback, failed }) {
   const [config, setConfig] = useState(null);
   const [error, setError] = useState(null);
-  const load = useCallback(() => { setError(null); api.get('/config').then(setConfig, setError); }, []);
+  const [waking, setWaking] = useState(false);
+  // A sleeping free server needs about a minute to start, so keep asking for a while before giving up.
+  const load = useCallback(() => {
+    let stop = false;
+    const giveUpAt = Date.now() + 150_000;
+    const slow = setTimeout(() => setWaking(true), 5000);
+    setError(null);
+    const ask = () => api.get('/config').then((c) => { if (!stop) setConfig(c); }, (e) => {
+      if (stop) return;
+      if (e.temporary && Date.now() < giveUpAt) { setWaking(true); setTimeout(ask, 3000); } else setError(e);
+    });
+    ask();
+    return () => { stop = true; clearTimeout(slow); };
+  }, []);
   useEffect(load, [load]);
   if (error) return failed(error, load);
-  return config ? <ConfigContext.Provider value={config}>{children}</ConfigContext.Provider> : fallback;
+  return config ? <ConfigContext.Provider value={config}>{children}</ConfigContext.Provider> : fallback(waking);
 }
 
 /* ---------- Session ---------- */
@@ -49,11 +63,16 @@ export function AuthProvider({ children }) {
   // Skips a pointless refresh call for visitors who have never signed in.
   const [ready, setReady] = useState(() => !store.get('fa_session'));
   const begin = useCallback((s) => { setAccessToken(s.accessToken); store.set('fa_session', true); setUser(s.user); return s.user; }, []);
-  const end = useCallback(() => { setAccessToken(null); store.set('fa_session', null); setUser(null); }, []);
+  const end = useCallback(() => { setAccessToken(null); store.set('fa_session', null); draft.clearAll(); setUser(null); }, []);
 
   useEffect(() => {
     setSignedOutHandler(end);
-    if (!ready) refreshSession().then(begin).catch((e) => { if (e.response?.status === 401) end(); }).finally(() => setReady(true));
+    // Only a clear "no" from the server signs someone out. If it is restarting, ask again.
+    const restore = (tries) => refreshSession().then(begin).catch((e) => {
+      if (e.response?.status === 401) return end();
+      return tries ? new Promise((r) => { setTimeout(r, 2000); }).then(() => restore(tries - 1)) : undefined;
+    });
+    if (!ready) restore(5).finally(() => setReady(true));
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   const value = useMemo(() => ({
@@ -98,30 +117,36 @@ export function LiveProvider({ children }) {
  * Loads data and keeps it fresh. With "live", it refetches on matching socket events, and falls back to
  * polling every 20 seconds (live="location" also follows the driver) whenever the socket is down.
  */
-export function useData(load, deps, { live = false, enabled = true } = {}) {
-  const [state, setState] = useState({ data: null, error: null, loading: enabled });
+export function useData(load, deps, { live = false, enabled = true, keep = false } = {}) {
+  const key = JSON.stringify(deps);
+  const [state, setState] = useState({ key, data: null, error: null, loading: enabled });
   const { connected, subscribe } = useLive();
   const seq = useRef(0);
-  const loadRef = useRef(load);
-  loadRef.current = load;
+  const now = useRef();
+  now.current = { load, key };
   const reload = useCallback(async ({ quiet = true } = {}) => {
     const mine = (seq.current += 1);
+    const { load: run, key: at } = now.current;
     if (!quiet) setState((s) => ({ ...s, loading: true }));
     try {
-      const data = await loadRef.current();
-      if (mine === seq.current) setState({ data, error: null, loading: false }); // ignore replies that arrive out of order
+      const data = await run();
+      if (mine === seq.current) setState({ key: at, data, error: null, loading: false }); // ignore replies that arrive out of order
     } catch (error) {
-      if (mine === seq.current) setState((s) => ({ data: quiet ? s.data : null, error: quiet && s.data ? null : error, loading: false }));
+      if (mine === seq.current) setState((s) => { const old = quiet && s.key === at ? s.data : null; return { key: at, data: old, error: old ? null : error, loading: false }; });
     }
   }, []);
-  useEffect(() => { if (enabled) reload({ quiet: false }); else setState({ data: null, error: null, loading: false }); }, [enabled, ...deps]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (enabled) reload({ quiet: false }); else { seq.current += 1; setState({ key, data: null, error: null, loading: false }); } }, [enabled, key]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => (live && enabled ? subscribe((e) => { if (e.event !== 'order:location' || live === 'location') reload(); }) : undefined), [live, enabled, subscribe, reload]);
   useEffect(() => {
     if (!live || !enabled || connected) return undefined;
     const t = setInterval(() => reload(), 20_000);
     return () => clearInterval(t);
   }, [live, enabled, connected, reload]);
-  return { ...state, reload, setData: (data) => setState((s) => ({ ...s, data })) };
+  const setData = useCallback((data) => { seq.current += 1; setState({ key: now.current.key, data, error: null, loading: false }); }, []);
+  // Data loaded for one question must never be drawn as the answer to another: a list of water orders shown on the
+  // tanker tab has the wrong fields and breaks the page. "keep" opts in where old and new results have the same shape.
+  const current = state.key === key ? state : { data: keep ? state.data : null, error: null, loading: enabled };
+  return { data: current.data, error: current.error, loading: current.loading, reload, setData };
 }
 
 /* ---------- Delivery location ---------- */

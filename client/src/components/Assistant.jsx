@@ -7,7 +7,7 @@ import { api } from '../lib/api.js';
 const START = { from: 'app', reply: 'Hello! I can tell you where your order is, how long it will take, and answer questions about prices, tankers, payments and refunds.', links: [], suggestions: ['Where is my order?', 'Price of 20L can', '5000 litre tanker price', 'Can I drink tanker water?'] };
 
 /** Chat help. Every answer comes from the server, which reads it from the database. */
-export function Assistant() {
+export function Assistant({ raised }) {
   const { user } = useAuth();
   const { location } = useDeliveryLocation();
   const [open, setOpen] = useState(false);
@@ -38,9 +38,9 @@ export function Assistant() {
   const last = log.at(-1);
   return (
     <>
-      <button ref={toggle} type="button" onClick={() => setOpen(!open)} aria-expanded={open} aria-label={open ? 'Close chat' : 'Ask Frigga Aqua'} className="fixed bottom-4 right-4 z-40 flex items-center gap-2 rounded-full bg-brand p-3.5 font-semibold text-white shadow-lg ring-2 ring-white hover:bg-deep">{open ? <X size={24} /> : <><MessageCircle size={24} /><span className="hidden pr-1 sm:inline">Ask us</span></>}</button>
+      <button ref={toggle} type="button" onClick={() => setOpen(!open)} aria-expanded={open} aria-label={open ? 'Close chat' : 'Ask Frigga Aqua'} className={`fixed right-4 z-40 ${raised ? 'bottom-20 lg:bottom-4' : 'bottom-4'} flex items-center gap-2 rounded-full bg-brand p-3.5 font-semibold text-white shadow-lg ring-2 ring-white hover:bg-deep`}>{open ? <X size={24} /> : <><MessageCircle size={24} /><span className="hidden pr-1 sm:inline">Ask us</span></>}</button>
       {open && (
-        <section role="dialog" aria-label="Chat with Frigga Aqua" onKeyDown={(e) => { if (e.key === 'Escape') close(); }} className="fixed inset-x-3 bottom-20 z-40 flex h-[min(34rem,calc(100dvh-7rem))] flex-col overflow-hidden rounded-2xl border border-line bg-white shadow-2xl sm:left-auto sm:w-96">
+        <section role="dialog" aria-label="Chat with Frigga Aqua" onKeyDown={(e) => { if (e.key === 'Escape') close(); }} className={`fixed inset-x-3 z-40 ${raised ? 'bottom-36 h-[min(34rem,calc(100dvh-11rem))] lg:bottom-20 lg:h-[min(34rem,calc(100dvh-7rem))]' : 'bottom-20 h-[min(34rem,calc(100dvh-7rem))]'} flex flex-col overflow-hidden rounded-2xl border border-line bg-white shadow-2xl sm:left-auto sm:w-96`}>
           <header className="flex items-center gap-3 bg-deep px-4 py-3 text-white"><img src="/favicon.svg" alt="" width="32" className="rounded-lg ring-1 ring-white/30" /><div><h2 className="font-bold leading-tight">Ask Frigga Aqua</h2><p className="text-sm text-sky-100">Automatic answers from live app data</p></div></header>
           <div className="flex-1 space-y-3 overflow-y-auto p-4" role="log" aria-live="polite">
             {log.map((m, i) => (

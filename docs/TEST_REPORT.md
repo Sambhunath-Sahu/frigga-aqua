@@ -4,8 +4,8 @@ Run on 31 December 2026, Node.js 22, MongoDB 8.0.40 as a real replica set, Chrom
 
 | Suite | Result |
 |---|---|
-| API and database (Jest, Supertest) | 133 of 133 passed |
-| Browser (Playwright) | 11 of 11 passed |
+| API and database (Jest, Supertest) | 136 of 136 passed |
+| Browser (Playwright) | 18 of 18 passed |
 | Frontend unit (Vitest) | 3 of 3 passed |
 | Frontend production build | Passed |
 | `npm audit`, production dependencies | 0 known vulnerabilities, server and client |
@@ -34,7 +34,10 @@ Server coverage is about 90% of lines. The least covered file is `storage.servic
 
 1. A double-clicked order returned "cart is empty" for the second click. The same flaw affected bookings.
 2. New suppliers could not register, because an empty free-delivery limit failed validation.
-3. The map threw an error if you left the page while it was animating.
+3. Switching between water orders and tanker bookings could crash the page, because the old list was drawn with the new layout for a moment.
+4. A tab left open during a deploy crashed on its next page. It now loads the new version by itself.
+5. Tapping Add straight after a refresh sent signed-in customers to the sign-in page.
+6. The map threw an error if you left the page while it was animating.
 
 ## Not tested
 

@@ -1,3 +1,4 @@
+import { env } from '../config/env.js';
 import { ACTIVE_STATUSES, SLOT_MINUTES, TIMEZONE } from '../constants.js';
 import { Order, Product, Supplier, Tanker, TankerSlot } from '../models/index.js';
 import { badRequest } from '../utils/errors.js';
@@ -15,15 +16,28 @@ export const supplierCard = (s) => ({
   location: s.location, isDemo: s.isDemo,
 });
 
+// Demo suppliers are only ever visible on the demo site, even if their records are still in the database.
+const findable = (service) => ({
+  status: 'approved', acceptingOrders: true, ...complianceCurrent(), ...(service && { [`services.${service}`]: true }),
+  ...(!env.DEMO_MODE && env.isDeployed && { isDemo: { $ne: true } }),
+});
+
+/** The closest open supplier anywhere in the country, for people nobody covers yet. */
+export async function nearestSupplier(at) {
+  const [s] = await Supplier.aggregate([
+    { $geoNear: { near: toPoint(at), key: 'location', distanceField: 'meters', spherical: true, query: findable() } }, { $limit: 1 },
+    { $project: { locality: 1, city: 1, state: 1, location: 1, meters: 1 } },
+  ]);
+  return s ? { name: s.city ?? s.locality, state: s.state ?? null, lat: s.location.coordinates[1], lng: s.location.coordinates[0], distanceKm: Math.round(s.meters / 1000) } : null;
+}
+
 /** Approved, compliant, open suppliers whose own delivery radius reaches the point, nearest first. */
 export async function findNearbySuppliers({ lat, lng, service }) {
   const suppliers = await Supplier.aggregate([
     {
       $geoNear: {
         near: toPoint({ lat, lng }), key: 'location', distanceField: 'meters', spherical: true, maxDistance: MAX_RADIUS_KM * 1000,
-        query: {
-          status: 'approved', acceptingOrders: true, ...complianceCurrent(), ...(service && { [`services.${service}`]: true }),
-        },
+        query: findable(service),
       },
     },
     { $match: { $expr: { $lte: ['$meters', { $multiply: ['$serviceRadiusKm', 1000] }] } } },

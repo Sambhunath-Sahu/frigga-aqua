@@ -1,12 +1,10 @@
 import crypto from 'node:crypto';
-import fs from 'node:fs/promises';
-import path from 'node:path';
 import { v2 as cloudinary } from 'cloudinary';
 import { env } from '../config/env.js';
-import { FileAsset } from '../models/index.js';
-import { AppError, badRequest } from '../utils/errors.js';
+import { FileAsset, FileBlob } from '../models/index.js';
+import { AppError, badRequest, notFound } from '../utils/errors.js';
 
-const DISK_DIR = path.resolve('uploads');
+const MAX_FILES_PER_OWNER = 120; // keeps one account from filling the database
 
 if (env.cloudinaryConfigured) {
   cloudinary.config({
@@ -56,16 +54,20 @@ export async function storeFile({ file, owner, visibility }) {
     return { asset, url: visibility === 'public' ? result.secure_url : undefined };
   }
 
-  // Render's disk is wiped on every deploy, so losing documents there is refused rather than risked.
-  if (env.isDeployed) throw new AppError(503, 'STORAGE_NOT_CONFIGURED', 'File uploads are not configured yet');
-  await fs.mkdir(DISK_DIR, { recursive: true });
-  await fs.writeFile(path.join(DISK_DIR, name), file.buffer);
-  const asset = await FileAsset.create({ ...base, storage: 'disk', key: name });
+  // Without Cloudinary, files live in MongoDB. Render's own disk is wiped on every deploy, so nothing is kept there.
+  if (await FileBlob.countDocuments({ owner }) >= MAX_FILES_PER_OWNER) throw badRequest('You have reached the limit of stored files. Contact support to add more.', 'FILE_LIMIT');
+  await FileBlob.create({ key: name, owner, data: file.buffer });
+  const asset = await FileAsset.create({ ...base, storage: 'database', key: name });
   return { asset, url: visibility === 'public' ? `/api/files/public/${asset.id}` : undefined };
 }
 
 export async function readFile(asset) {
-  if (asset.storage === 'disk') return fs.readFile(path.join(DISK_DIR, path.basename(asset.key)));
+  if (asset.storage === 'database') {
+    const blob = await FileBlob.findOne({ key: asset.key }).lean();
+    if (!blob) throw notFound('File');
+    return blob.data.buffer ? Buffer.from(blob.data.buffer) : blob.data;
+  }
+  if (asset.storage === 'disk') throw notFound('File'); // demo records only, they never had a real file
   const url = cloudinary.utils.private_download_url(asset.key, resourceType(asset.format) === 'raw' ? '' : asset.format, {
     resource_type: resourceType(asset.format), type: 'authenticated', expires_at: Math.floor(Date.now() / 1000) + 60,
   });

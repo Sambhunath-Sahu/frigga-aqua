@@ -1,6 +1,7 @@
-import { Component, lazy, StrictMode, useEffect } from 'react';
+import { lazy, StrictMode, useEffect } from 'react';
 import { createRoot } from 'react-dom/client';
 import { BrowserRouter, Navigate, Outlet, Route, Routes, useLocation } from 'react-router-dom';
+import { ErrorBoundary, Fail, reloadForNewVersion } from './components/ErrorBoundary.jsx';
 import { Layout } from './components/Layout.jsx';
 import { Button, Spinner } from './components/ui.jsx';
 import { AuthProvider, CartProvider, ConfigProvider, LiveProvider, LocationProvider, ToastProvider, useAuth } from './context/index.jsx';
@@ -39,17 +40,21 @@ function Titles() {
   return null;
 }
 
-const Fail = ({ message, retry }) => <div className="flex min-h-dvh flex-col items-center justify-center gap-4 px-6 text-center"><img src="/favicon.svg" alt="" width="56" /><p className="max-w-sm text-lg font-semibold">{message}</p><Button onClick={retry}>Try again</Button></div>;
-class ErrorBoundary extends Component {
-  state = { failed: false };
-  static getDerivedStateFromError() { return { failed: true }; }
-  componentDidCatch(error, info) { console.error(error, info.componentStack); }
-  render() { return this.state.failed ? <Fail message="Something went wrong on this page." retry={() => window.location.reload()} /> : this.props.children; }
+// Chrome's page translation swaps text nodes behind React's back, and React then fails removing a node that has
+// moved. Skipping those moves keeps the page alive for people who read it in Hindi, Kannada or any other language.
+for (const method of ['removeChild', 'insertBefore']) {
+  const original = Node.prototype[method];
+  Node.prototype[method] = function guarded(...args) {
+    const child = method === 'removeChild' ? args[0] : args[1];
+    if (child && child.parentNode !== this) return method === 'removeChild' ? args[0] : original.call(this, args[0], null);
+    return original.apply(this, args);
+  };
 }
+window.addEventListener('vite:preloadError', (e) => { if (reloadForNewVersion()) e.preventDefault(); });
 
 createRoot(document.getElementById('root')).render(
   <StrictMode><ErrorBoundary><BrowserRouter><ToastProvider>
-    <ConfigProvider fallback={<Spinner text="Starting Frigga Aqua" />} failed={(e, retry) => <Fail message={e.message} retry={retry} />}>
+    <ConfigProvider fallback={(waking) => <Spinner text={waking ? 'Waking up the server. After a quiet spell this can take a minute.' : 'Starting Frigga Aqua'} />} failed={(e, retry) => <Fail message={e.message} retry={retry} />}>
       <AuthProvider><LiveProvider><LocationProvider><CartProvider><Titles />
         <Routes><Route path="drive/:token" element={<Drive />} /><Route element={<Layout />}>
           <Route index element={<Home />} /><Route path="water" element={<Water />} /><Route path="tankers" element={<Tankers />} /><Route path="suppliers" element={<Suppliers />} /><Route path="suppliers/:id" element={<SupplierDetail />} />

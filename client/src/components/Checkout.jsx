@@ -14,7 +14,7 @@ export function AddressChoice({ value, onChange }) {
   useEffect(() => { if (!value) onChange((user.addresses.find((a) => a.isDefault) ?? user.addresses[0])?._id); }, []); // eslint-disable-line react-hooks/exhaustive-deps
   return (
     <fieldset><legend className="mb-3 text-lg font-bold">Deliver to</legend>
-      <div className="space-y-2">{user.addresses.map((a) => <label key={a._id} className={`flex cursor-pointer gap-3 rounded-xl border p-3.5 ${value === a._id ? 'border-brand bg-mist' : 'border-line'}`}><input type="radio" name="address" className="mt-1 size-4 accent-brand" checked={value === a._id} onChange={() => onChange(a._id)} /><span><b>{a.label}</b><span className="block text-sm text-soft"><AddressText a={a} /></span></span></label>)}</div>
+      <div className="space-y-2">{(user?.addresses ?? []).map((a) => <label key={a._id} className={`flex cursor-pointer gap-3 rounded-xl border p-3.5 ${value === a._id ? 'border-brand bg-mist' : 'border-line'}`}><input type="radio" name="address" className="mt-1 size-4 accent-brand" checked={value === a._id} onChange={() => onChange(a._id)} /><span><b>{a.label}</b><span className="block text-sm text-soft"><AddressText a={a} /></span></span></label>)}</div>
       <Button variant="ghost" small className="mt-2" onClick={() => setAdding(true)}><Plus size={16} />Add an address</Button>
       {adding && <AddressForm start={location} onClose={() => setAdding(false)} onSaved={(_, id) => { onChange(id); setAdding(false); }} />}
     </fieldset>

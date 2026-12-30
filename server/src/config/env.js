@@ -12,6 +12,8 @@ const schema = z.object({
   APP_ENV: z.enum(['development', 'test', 'staging', 'production']).default('development'),
   PORT: z.coerce.number().default(5000),
   MONGODB_URI: z.string().min(1, 'MONGODB_URI is required'),
+  // Which database on that server. Lets the public demo and the real business share one cluster without mixing data.
+  MONGODB_DB: z.string().trim().regex(/^[\w-]{1,38}$/, 'use letters, numbers, - and _ only').optional(),
   CLIENT_URL: z.string().default('http://localhost:5173'),
   CORS_ORIGINS: z.string().default('http://localhost:5173'),
   TRUST_PROXY_HOPS: z.coerce.number().int().min(0).default(0),
@@ -45,6 +47,11 @@ const schema = z.object({
   // Fills an empty staging database with labelled demo suppliers. Never possible in production.
   DEMO_MODE: bool(false),
   DEMO_PASSWORD: optional,
+  // Creates the first admin when the database has none. Remove ADMIN_PASSWORD once you have signed in.
+  ADMIN_NAME: optional,
+  ADMIN_EMAIL: optional,
+  ADMIN_PHONE: optional,
+  ADMIN_PASSWORD: optional,
   SUPPORT_EMAIL: optional,
   SUPPORT_PHONE: optional,
   BUSINESS_ADDRESS: optional,

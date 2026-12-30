@@ -16,6 +16,10 @@ For real customers, use at least a paid Render instance. Change `plan: free` in 
 
 `render.yaml` is set up as a **public demo**: `APP_ENV=staging` with `DEMO_MODE=true`. On first start it adds suppliers labelled "Demo data" and three accounts, `customer@demo.local`, `supplier@demo.local` and `admin@demo.local`, all with your `DEMO_PASSWORD`. Share the admin login privately, not in the README. For real customers, create a second service and database with `APP_ENV=production` and without `DEMO_MODE`, then follow every step below.
 
+### Switching from the demo to the real business
+
+Change these in Render, then deploy: `APP_ENV=production`, `DEMO_MODE=false`, `MONGODB_DB=frigga_live`, `ADMIN_NAME`, `ADMIN_EMAIL`, `ADMIN_PHONE` and `ADMIN_PASSWORD`. The app starts on a new, empty database and creates that one admin. The demo database is left untouched, so changing the settings back brings the demo back. Remove `ADMIN_PASSWORD` once you have signed in.
+
 ## 1. GitHub
 
 ```bash
@@ -91,7 +95,7 @@ Rate limits need the visitor's real address. Open the live site, find your reque
 
 ## Cloudinary and email
 
-Cloudinary is required once deployed, because Render's disk is wiped on every deploy. Without it uploads return a clear error. Documents are stored as `authenticated` and served only through the API.
+Without Cloudinary, uploads are stored in MongoDB, which survives deploys and is covered by its backups. Add Cloudinary when files start to fill the free 512 MB database. Documents are only ever served through the API.
 
 For email, verify your sending domain with SPF and DKIM. Then you can set `REQUIRE_EMAIL_VERIFICATION=true`.
 

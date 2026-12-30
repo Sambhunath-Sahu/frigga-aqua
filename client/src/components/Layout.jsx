@@ -1,10 +1,11 @@
-import { Bell, ClipboardList, LogOut, MapPin, Menu, ShoppingCart, User, X } from 'lucide-react';
+import { Bell, ClipboardList, Droplet, House, LogOut, MapPin, Menu, ShoppingCart, Truck, User, X } from 'lucide-react';
 import { Suspense, useEffect, useRef, useState } from 'react';
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth, useCart, useConfig, useData, useDeliveryLocation, useLive, useToast } from '../context/index.jsx';
 import { api } from '../lib/api.js';
 import { dateTime } from '../lib/format.js';
 import { Assistant } from './Assistant.jsx';
+import { ErrorBoundary } from './ErrorBoundary.jsx';
 import { PointPicker } from './maps.jsx';
 import { Button, Modal, Spinner } from './ui.jsx';
 
@@ -120,10 +121,16 @@ export function Layout() {
           </nav>
         )}
       </header>
-      <main id="main" className="flex-1"><Suspense fallback={<Spinner />}><Outlet /></Suspense></main>
+      <main id="main" className="flex-1"><ErrorBoundary resetKey={pathname}><Suspense fallback={<Spinner />}><Outlet /></Suspense></ErrorBoundary></main>
+      {!isStaff && (
+        <nav aria-label="Quick menu" className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-5 border-t border-line bg-white pb-[env(safe-area-inset-bottom)] lg:hidden">
+          {[['/', 'Home', House], ['/water', 'Water', Droplet], ['/tankers', 'Tankers', Truck], ['/orders', 'Orders', ClipboardList], user ? ['/profile', 'Account', User] : ['/login', 'Sign in', User]].map(([to, name, Icon]) => (
+            <NavLink key={to} to={to} end={to === '/'} className={({ isActive }) => `flex min-h-14 flex-col items-center justify-center gap-0.5 text-xs font-semibold ${isActive ? 'text-brand' : 'text-soft'}`}><Icon size={21} />{name}</NavLink>))}
+        </nav>
+      )}
       <LocationDialog />
-      <Assistant />
-      <footer className="mt-16 bg-ink text-sky-100">
+      <Assistant raised={!isStaff} />
+      <footer className={`mt-16 bg-ink text-sky-100 ${isStaff ? '' : 'pb-16 lg:pb-0'}`}>
         <div className="wrap grid gap-8 py-10 text-[15px] sm:grid-cols-[1.4fr_1fr_1fr]">
           <div><Logo light /><p className="mt-3 max-w-xs">One Platform. Every Water Need.</p><p className="mt-2 max-w-xs text-sm text-sky-200/80">A Frigga Cloud Labs marketplace. Water is sold and delivered by independent suppliers across India.</p></div>
           <nav aria-label="Services" className="flex flex-col gap-2"><Link to="/water">Drinking water</Link><Link to="/tankers">Water tankers</Link><Link to="/orders">Track an order</Link><Link to="/become-a-supplier">Become a supplier</Link></nav>

@@ -78,13 +78,20 @@ export const RefreshToken = model('RefreshToken', refreshSchema);
 export const FileAsset = model('FileAsset', new Schema({
   owner: ref('User', { required: true, index: true }),
   visibility: { type: String, enum: ['private', 'public'], required: true },
-  storage: { type: String, enum: ['cloudinary', 'disk'], required: true },
+  storage: { type: String, enum: ['cloudinary', 'database', 'disk'], required: true },
   key: { type: String, required: true },
   format: String,
   mimeType: String,
   sizeBytes: Number,
   originalName: String,
 }, { timestamps: true }));
+
+/** File contents, kept apart from FileAsset so that listing files never loads them. */
+export const FileBlob = model('FileBlob', new Schema({
+  key: { type: String, required: true, unique: true },
+  owner: ref('User', { required: true, index: true }),
+  data: { type: Buffer, required: true },
+}));
 
 const auditSchema = new Schema({
   actor: ref('User', { required: true }),

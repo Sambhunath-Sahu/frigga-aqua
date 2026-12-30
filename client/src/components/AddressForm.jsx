@@ -27,7 +27,7 @@ export function AddressForm({ address, start, onClose, onSaved }) {
     const addresses = address ? await api.put(`/customer/addresses/${address._id}`, body) : await api.post('/customer/addresses', body);
     setUser({ ...user, addresses });
     onSaved(addresses, address?._id ?? addresses.at(-1)._id);
-  });
+  }, { draft: `address:${address?._id ?? 'new'}` });
   return (
     <Modal title={address ? 'Edit address' : 'Add a delivery address'} onClose={onClose}>
       <form onSubmit={f.submit} className="space-y-4">

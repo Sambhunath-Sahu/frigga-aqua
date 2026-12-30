@@ -39,6 +39,8 @@ export const suppliers = async (req, res) => {
   ok(res, list.map((s) => ({ ...discovery.supplierCard(s), distanceKm: round1(s.km), eta: s.eta })));
 };
 
+export const nearest = async (req, res) => ok(res, await discovery.nearestSupplier(req.valid.query));
+
 async function publicSupplier(id) {
   const s = await Supplier.findOne({ _id: id, status: 'approved' }).lean();
   if (!s) throw notFound('Supplier');

@@ -2,6 +2,7 @@ import { AlertCircle, BadgeCheck, Droplets, Loader2, Star, TriangleAlert, X } fr
 import { cloneElement, useEffect, useId, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useToast } from '../context/index.jsx';
+import { draft } from '../lib/draft.js';
 import { label } from '../lib/format.js';
 
 const VARIANTS = {
@@ -111,9 +112,11 @@ export function useAction() {
   return { busy, run };
 }
 
-/** Form helper: values, field errors reported by the server, and submit. */
-export function useForm(initial, onSubmit) {
-  const [values, setValues] = useState(initial);
+/** Form helper: values, field errors reported by the server, and submit. "draft" keeps what was typed through a refresh. */
+export function useForm(initial, onSubmit, { draft: name } = {}) {
+  const [values, setValues] = useState(() => (name ? { ...initial, ...draft.load(name) } : initial));
+  const touched = useRef(false);
+  useEffect(() => { if (name && touched.current) draft.save(name, values); touched.current = true; }, [name, values]);
   const [errors, setErrors] = useState({});
   const [busy, setBusy] = useState(false);
   const bind = (name) => ({ name, value: values[name] ?? '', onChange: (e) => setValues((v) => ({ ...v, [name]: e.target.value })) });
@@ -124,6 +127,7 @@ export function useForm(initial, onSubmit) {
     setErrors({});
     try {
       await onSubmit(values);
+      if (name) draft.clear(name);
     } catch (err) {
       const fields = Object.fromEntries((Array.isArray(err.details) ? err.details : []).filter((d) => d.field).map((d) => [d.field, d.message]));
       setErrors({ ...fields, form: err.message });

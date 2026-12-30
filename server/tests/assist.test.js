@@ -170,3 +170,31 @@ describe('India-wide demo data', () => {
     expect(rated.status).toBe(201);
   });
 });
+
+describe('running for real', () => {
+  test('uploads are kept in the database and served back byte for byte', async () => {
+    const { storeFile, readFile } = await import('../src/services/storage.service.js');
+    const owner = (await t.customer()).user._id;
+    const buffer = Buffer.concat([Buffer.from('%PDF-1.4\n'), Buffer.from([0, 255, 128, 10])]);
+    const { asset } = await storeFile({ file: { buffer, size: buffer.length, originalname: 'licence.pdf' }, owner, visibility: 'private' });
+    expect(asset.storage).toBe('database');
+    expect(Buffer.compare(await readFile(asset), buffer)).toBe(0);
+    await expect(readFile({ storage: 'disk', key: 'demo.pdf' })).rejects.toMatchObject({ status: 404 });
+  });
+
+  test('the first admin comes from settings, once, and only with a strong password', async () => {
+    const { ensureFirstAdmin } = await import('../src/services/firstAdmin.js');
+    await t.models.User.deleteMany({ role: 'admin' });
+    const from = { ADMIN_NAME: 'Owner', ADMIN_EMAIL: 'owner@business.test', ADMIN_PHONE: '9812300011', ADMIN_PASSWORD: 'short1' };
+    expect(await ensureFirstAdmin(from)).toBe(false);
+    expect(await ensureFirstAdmin({ ...from, ADMIN_PASSWORD: 'LongEnough12345' })).toBe(true);
+    expect(await ensureFirstAdmin({ ...from, ADMIN_EMAIL: 'other@business.test', ADMIN_PHONE: '9812300012', ADMIN_PASSWORD: 'LongEnough12345' })).toBe(false);
+    expect((await t.api.post('/api/auth/login').send({ email: 'owner@business.test', password: 'LongEnough12345' })).body.data.user.role).toBe('admin');
+  });
+
+  test('someone outside every delivery area is pointed to the nearest supplier', async () => {
+    const res = await t.api.get('/api/suppliers/nearest').query({ lat: 26.2, lng: 80.5 });
+    expect(res.body.data).toMatchObject({ name: 'Lucknow', state: 'Uttar Pradesh' });
+    expect(res.body.data.distanceKm).toBeGreaterThan(40);
+  });
+});

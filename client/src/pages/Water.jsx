@@ -18,7 +18,7 @@ export default function Water() {
   const suppliers = useData(() => api.get('/suppliers', { lat: at[0], lng: at[1], service: 'drinkingWater' }), at, { enabled: Boolean(location) });
   const state = useData(() => api.page('/products', {
     lat: at[0], lng: at[1], limit: 12, page: get('page') || 1, sort: get('sort') || 'popular', size: get('size') || undefined, q: get('q') || undefined, supplier: get('supplier') || undefined, minRating: get('rating') || undefined,
-  }), [...at, params.toString()], { enabled: Boolean(location) });
+  }), [...at, params.toString()], { enabled: Boolean(location), keep: true });
 
   return (
     <>

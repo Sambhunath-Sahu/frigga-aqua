@@ -66,6 +66,8 @@ export async function registerSupplier({ password, lat, lng, ownerName, email, p
 export async function login({ email, password }) {
   const user = await User.findOne({ email }).select('+passwordHash');
   const valid = await bcrypt.compare(password, user?.passwordHash ?? DUMMY_HASH);
+  // Demo accounts share a published password, so they stop working the moment the demo is switched off.
+  if (!env.DEMO_MODE && env.isDeployed && email.endsWith('@demo.local')) throw unauthorized('Email or password is incorrect', 'INVALID_CREDENTIALS');
   if (!user || !valid) throw unauthorized('Email or password is incorrect', 'INVALID_CREDENTIALS');
   if (!user.isActive) throw forbidden('This account has been deactivated. Please contact support.', 'ACCOUNT_DISABLED');
   return startSession(user);

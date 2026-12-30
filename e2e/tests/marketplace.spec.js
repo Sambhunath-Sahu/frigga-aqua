@@ -95,7 +95,7 @@ test('customers cannot see the supplier before approval', async () => {
   await customer.getByRole('dialog').getByRole('button', { name: 'Search' }).click();
   await customer.getByRole('dialog').getByRole('button', { name: /test geocoder/ }).click();
   await customer.getByRole('button', { name: 'Deliver here' }).click();
-  await expect(customer.getByText('No drinking water suppliers here yet')).toBeVisible();
+  await expect(customer.getByText('No suppliers have joined yet').first()).toBeVisible();
 });
 
 test('an admin checks the documents and approves the supplier and tanker', async () => {
@@ -258,4 +258,92 @@ test('every public page works on a phone without sideways scrolling', async ({ b
   await shot(phone, '10-mobile-home');
   await phone.context().close();
   expect(problems, 'browser console errors').toEqual([]);
+});
+
+test('switching between water orders and tanker bookings never breaks the page', async () => {
+  // Slow replies make the moment between two lists long enough to matter. This used to crash.
+  const slow = async (r) => { await new Promise((ok) => { setTimeout(ok, 400); }); await r.continue(); };
+  await customer.route('**/api/customer/orders?**', slow);
+  await customer.goto('/orders');
+  await expect(customer.getByText('Clear Spring can').first()).toBeVisible();
+  for (let i = 0; i < 3; i += 1) {
+    await customer.getByRole('tab', { name: 'Tanker bookings' }).click();
+    await expect(customer.getByText(/tanker, domestic/).first()).toBeVisible();
+    await customer.getByRole('tab', { name: 'Drinking water' }).click();
+    await expect(customer.getByText('Clear Spring can').first()).toBeVisible();
+  }
+  await expect(customer.getByText('Something went wrong')).toHaveCount(0);
+  await customer.unroute('**/api/customer/orders?**', slow);
+});
+
+test('a delivered order can be ordered again', async () => {
+  await customer.goto('/orders');
+  await customer.locator('main').getByRole('link', { name: /Clear Spring can/ }).last().click();
+  await customer.getByRole('button', { name: 'Order again' }).click();
+  await expect(customer.getByRole('heading', { name: 'Cart and checkout' })).toBeVisible();
+  await expect(customer.getByText('Clear Spring can')).toBeVisible();
+  await customer.reload();
+  await expect(customer.getByText('Clear Spring can')).toBeVisible(); // the cart is on the server
+});
+
+test('a refresh keeps what was typed, but never a password', async ({ browser }) => {
+  const visitor = await person(browser);
+  await visitor.goto('/become-a-supplier');
+  await visitor.getByLabel('Business name').fill('Half finished Water');
+  await visitor.getByLabel('Password').fill('Secret12345');
+  await visitor.getByRole('button', { name: 'Use my current location' }).click();
+  await expect(visitor.getByLabel('State or union territory')).toHaveValue('Karnataka');
+  await visitor.reload();
+  await expect(visitor.getByLabel('Business name')).toHaveValue('Half finished Water');
+  await expect(visitor.getByLabel('State or union territory')).toHaveValue('Karnataka');
+  await expect(visitor.getByLabel('Password')).toHaveValue('');
+  expect(await visitor.evaluate(() => JSON.stringify({ ...sessionStorage }))).not.toContain('Secret12345');
+  await visitor.context().close();
+});
+
+test('a tab left open during an update loads the new version by itself', async ({ browser }) => {
+  const staff = await person(browser);
+  let missing = true;
+  await staff.route('**/assets/admin-*.js', (r) => (missing ? r.fulfill({ status: 404, contentType: 'text/html', body: 'gone' }) : r.continue()));
+  await staff.goto('/login');
+  await staff.evaluate(() => sessionStorage.removeItem('fa_reloaded_at'));
+  staff.once('load', () => { missing = false; });
+  await staff.getByLabel('Email').fill('admin@e2e.test');
+  await staff.getByLabel('Password').fill('AdminPassw0rd1');
+  missing = true;
+  const reloaded = staff.waitForEvent('load').then(() => { missing = false; });
+  await staff.locator('main').getByRole('button', { name: 'Sign in' }).click();
+  await reloaded;
+  await staff.goto('/admin');
+  await expect(staff.getByRole('heading', { name: 'Overview' })).toBeVisible();
+  await staff.context().close();
+});
+
+test('the page survives being translated by the browser', async ({ browser }) => {
+  const reader = await person(browser);
+  await reader.goto('/tankers');
+  // Chrome translation wraps every piece of text in <font> tags, behind React's back.
+  await reader.evaluate(() => { const walk = document.createTreeWalker(document.querySelector('#root'), NodeFilter.SHOW_TEXT); const texts = []; while (walk.nextNode()) texts.push(walk.currentNode); texts.forEach((t) => { const f = document.createElement('font'); t.replaceWith(f); f.append(t); }); });
+  for (const name of [/Drinking water/, /Suppliers/, /Water tankers/]) await reader.getByRole('navigation', { name: 'Main' }).getByRole('link', { name }).click();
+  await expect(reader.getByText('Something went wrong')).toHaveCount(0);
+  await reader.context().close();
+});
+
+test('a sleeping server is waited for, not reported as broken', async ({ browser }) => {
+  const early = await person(browser);
+  let asleep = true;
+  await early.route('**/api/config', (r) => (asleep ? r.fulfill({ status: 502, body: '' }) : r.continue()));
+  await early.goto('/');
+  await expect(early.getByText(/Waking up the server/)).toBeVisible({ timeout: 15_000 });
+  asleep = false;
+  await expect(early.getByRole('heading', { name: /anywhere in India/ })).toBeVisible({ timeout: 15_000 });
+  await early.context().close();
+});
+
+test('real mode shows no demo wording anywhere', async () => {
+  for (const path of ['/', '/water', '/tankers', '/suppliers']) {
+    await customer.goto(path);
+    await expect(customer.locator('main h1').first()).toBeVisible();
+    await expect(customer.getByText(/demo|sample/i)).toHaveCount(0);
+  }
 });

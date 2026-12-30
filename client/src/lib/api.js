@@ -1,7 +1,8 @@
 import axios from 'axios';
 
 const baseURL = import.meta.env.VITE_API_URL || '/api';
-export const http = axios.create({ baseURL, withCredentials: true, timeout: 30000, headers: { 'X-Requested-With': 'FriggaAqua' } });
+export const http = axios.create({ baseURL, withCredentials: true, timeout: 90000, headers: { 'X-Requested-With': 'FriggaAqua' } });
+const pause = (ms) => new Promise((r) => { setTimeout(r, ms); });
 
 // Held in memory only. A script injected into the page cannot read a token out of storage.
 let accessToken = null;
@@ -35,9 +36,16 @@ http.interceptors.response.use((r) => r, async (error) => {
       if (e.response?.status === 401) { accessToken = null; onSignedOut(); }
     }
   }
+  // The server is restarting or asleep, or the phone lost signal. Reading again is always safe, so do it quietly.
+  const temporary = !response || [502, 503, 504].includes(response.status);
+  if (temporary && config?.method === 'get' && (config._attempt ?? 0) < 2) {
+    config._attempt = (config._attempt ?? 0) + 1;
+    await pause(1200 * config._attempt);
+    return http(config);
+  }
   const api = response?.data?.error;
   const e = new Error(api?.message ?? (response ? 'Something went wrong. Please try again.' : 'Cannot reach Frigga Aqua. Check your connection.'));
-  Object.assign(e, { code: api?.code, details: api?.details, status: response?.status });
+  Object.assign(e, { code: api?.code, details: api?.details, status: response?.status, temporary });
   throw e;
 });
 

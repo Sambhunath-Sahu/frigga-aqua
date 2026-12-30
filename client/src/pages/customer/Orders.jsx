@@ -1,11 +1,11 @@
 import { Phone, Star } from 'lucide-react';
 import { useState } from 'react';
-import { Link, useParams, useSearchParams } from 'react-router-dom';
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { TrackMap } from '../../components/maps.jsx';
 import { AddressText, CallLink, describe, Tracker } from '../../components/order.jsx';
 import { Button, Empty, Field, FormError, Loaded, Modal, Note, PageTitle, Pager, Stars, Status, Tabs, TestBadge, useAction, useForm, WaterClass } from '../../components/ui.jsx';
 import { place } from '../Suppliers.jsx';
-import { useData } from '../../context/index.jsx';
+import { useCart, useData } from '../../context/index.jsx';
 import { api } from '../../lib/api.js';
 import { canCancel, dateTime, eta, isOpen, label, litres, rupees, timeOnly } from '../../lib/format.js';
 import { payWithRazorpay } from '../../lib/payment.js';
@@ -38,7 +38,7 @@ function ReviewForm({ url, onDone }) {
 }
 const CATEGORIES = ['water_quality', 'late_delivery', 'not_delivered', 'short_quantity', 'overcharged', 'behaviour', 'payment', 'other'];
 function ComplaintDialog({ url, onClose, onDone }) {
-  const f = useForm({ category: 'water_quality', description: '' }, async (v) => { await api.post(`${url}/complaints`, v); onDone(); });
+  const f = useForm({ category: 'water_quality', description: '' }, async (v) => { await api.post(`${url}/complaints`, v); onDone(); }, { draft: `complaint:${url}` });
   return (
     <Modal title="Raise a complaint" onClose={onClose}><form onSubmit={f.submit} className="space-y-4">
       <Field label="What went wrong?"><select {...f.bind('category')}>{CATEGORIES.map((c) => <option key={c} value={c}>{label(c)}</option>)}</select></Field>
@@ -54,6 +54,9 @@ export function OrderDetail() {
   const { busy, run } = useAction();
   const [dialog, setDialog] = useState(null);
   const [reason, setReason] = useState('');
+  const { setItem } = useCart();
+  const navigate = useNavigate();
+  const again = (items) => run('again', async () => { for (const i of items) await setItem(i.product, i.quantity, true); navigate('/cart'); });
   const act = (key, fn, msg) => run(key, async () => { const r = await fn(); await state.reload(); return r; }, msg);
   return (
     <div className="wrap max-w-4xl py-8">
@@ -85,6 +88,7 @@ export function OrderDetail() {
               {kind === 'booking' && <section className="card space-y-2 p-5 text-[15px]"><WaterClass potable={o.potableVerified} /><p>Source: {label(o.waterSource)}. {o.waterSourceDetails}</p><p>Vehicle {o.registrationNumber}</p><p>For {label(o.usage).toLowerCase()}</p></section>}
               <section className="card p-5 text-[15px]"><h2 className="mb-1 font-bold">Deliver to</h2><AddressText a={o.address} /></section>
               <div className="flex flex-wrap gap-2">
+                {kind === 'order' && !isOpen(o.status) && <Button small busy={busy === 'again'} onClick={() => again(o.items)}>Order again</Button>}
                 {canCancel(kind, o.status) && <Button small variant="secondary" onClick={() => setDialog('cancel')}>Cancel</Button>}
                 {!['PAYMENT_PENDING', 'EXPIRED'].includes(o.status) && <Button small variant="secondary" onClick={() => setDialog('complaint')}>Raise a complaint</Button>}
               </div>
