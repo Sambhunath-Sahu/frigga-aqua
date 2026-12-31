@@ -3,19 +3,18 @@ import { Link, Navigate, useLocation, useNavigate, useSearchParams } from 'react
 import { PlaceFields } from '../components/AddressForm.jsx';
 import { PointPicker } from '../components/maps.jsx';
 import { Button, Check, Field, FormError, Note, Spinner, useForm } from '../components/ui.jsx';
-import { useAuth, useConfig } from '../context/index.jsx';
+import { homeOf, useAuth, useConfig } from '../context/index.jsx';
 import { placeAt } from '../lib/places.js';
 import { api } from '../lib/api.js';
 import { label } from '../lib/format.js';
 
 const Shell = ({ title, sub, children, wide }) => <div className={`mx-auto w-full px-4 py-10 ${wide ? 'max-w-2xl' : 'max-w-md'}`}><h1 className="text-3xl font-bold">{title}</h1>{sub && <p className="mt-1.5 text-soft">{sub}</p>}<div className="mt-6">{children}</div></div>;
-const home = (role) => ({ supplier: '/supplier', admin: '/admin' }[role] ?? '/');
 const PASSWORD_HINT = 'At least 8 characters with a letter and a number';
 
 function useAfterSignIn() {
   const navigate = useNavigate();
   const { state } = useLocation();
-  return (user) => navigate(user.role === 'customer' && state?.from ? state.from : home(user.role), { replace: true });
+  return (user) => navigate(user.role === 'customer' && state?.from ? state.from : homeOf(user.role), { replace: true });
 }
 
 const DEMO_ROLES = [['customer', 'Customer', 'Order water and track it'], ['supplier', 'Supplier', 'Accept and deliver orders'], ['admin', 'Admin', 'Verify and manage']];
@@ -42,7 +41,7 @@ export function Login() {
   const { state } = useLocation();
   const done = useAfterSignIn();
   const f = useForm({ email: '', password: '' }, async (v) => done(await login(v)));
-  if (user && !f.busy) return <Navigate to={(user.role === 'customer' && state?.from) || home(user.role)} replace />;
+  if (user && !f.busy) return <Navigate to={(user.role === 'customer' && state?.from) || homeOf(user.role)} replace />;
   return (
     <Shell title="Sign in" sub="For customers, suppliers and administrators.">
       {demo && <DemoSignIn onDone={done} />}

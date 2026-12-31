@@ -4,7 +4,7 @@ import { BrowserRouter, Navigate, Outlet, Route, Routes, useLocation } from 'rea
 import { ErrorBoundary, Fail, reloadForNewVersion } from './components/ErrorBoundary.jsx';
 import { Layout } from './components/Layout.jsx';
 import { Button, Spinner } from './components/ui.jsx';
-import { AuthProvider, CartProvider, ConfigProvider, LiveProvider, LocationProvider, ToastProvider, useAuth } from './context/index.jsx';
+import { AuthProvider, CartProvider, ConfigProvider, LiveProvider, LocationProvider, ToastProvider, homeOf, useAuth } from './context/index.jsx';
 import './index.css';
 import Drive from './pages/Drive.jsx';
 import { ForgotPassword, Login, Register, ResetPassword, SupplierRegister, VerifyEmail } from './pages/Auth.jsx';
@@ -30,7 +30,13 @@ function Require({ role }) {
   const { pathname, search } = useLocation();
   if (!ready) return <Spinner />;
   if (!user) return <Navigate to="/login" state={{ from: pathname + search }} replace />;
-  return user.role === role ? <Outlet /> : <NotFound />;
+  return user.role === role ? <Outlet /> : <Navigate to={homeOf(user.role)} replace />;
+}
+/** Suppliers and admins go straight to their dashboard from the homepage and from addresses that do not exist. */
+function OrDashboard({ children }) {
+  const { user, ready } = useAuth();
+  if (!ready) return <Spinner />;
+  return user && user.role !== 'customer' ? <Navigate to={homeOf(user.role)} replace /> : children;
 }
 const TITLES = [[/^\/drive/, 'Driver'], [/^\/water/, 'Drinking water'], [/^\/tankers/, 'Book a water tanker'], [/^\/suppliers/, 'Suppliers near you'], [/^\/orders/, 'My orders'], [/^\/cart/, 'Cart'], [/^\/supplier/, 'Supplier dashboard'], [/^\/admin/, 'Admin'], [/^\/login/, 'Sign in'], [/^\/register/, 'Create account'], [/^\/become/, 'Become a supplier'], [/^\/privacy/, 'Privacy policy'], [/^\/terms/, 'Terms'], [/^\/refunds/, 'Refund policy'], [/^\/contact/, 'Contact']];
 const homeTitle = document.title;
@@ -57,14 +63,14 @@ createRoot(document.getElementById('root')).render(
     <ConfigProvider fallback={(waking) => <Spinner text={waking ? 'Waking up the server. After a quiet spell this can take a minute.' : 'Starting Frigga Aqua'} />} failed={(e, retry) => <Fail message={e.message} retry={retry} />}>
       <AuthProvider><LiveProvider><LocationProvider><CartProvider><Titles />
         <Routes><Route path="drive/:token" element={<Drive />} /><Route element={<Layout />}>
-          <Route index element={<Home />} /><Route path="water" element={<Water />} /><Route path="tankers" element={<Tankers />} /><Route path="suppliers" element={<Suppliers />} /><Route path="suppliers/:id" element={<SupplierDetail />} />
+          <Route index element={<OrDashboard><Home /></OrDashboard>} /><Route path="water" element={<Water />} /><Route path="tankers" element={<Tankers />} /><Route path="suppliers" element={<Suppliers />} /><Route path="suppliers/:id" element={<SupplierDetail />} />
           <Route path="login" element={<Login />} /><Route path="register" element={<Register />} /><Route path="become-a-supplier" element={<SupplierRegister />} />
           <Route path="forgot-password" element={<ForgotPassword />} /><Route path="reset-password" element={<ResetPassword />} /><Route path="verify-email" element={<VerifyEmail />} />
           <Route path="privacy" element={<Privacy />} /><Route path="terms" element={<Terms />} /><Route path="refunds" element={<Refunds />} /><Route path="contact" element={<Contact />} />
           <Route element={<Require role="customer" />}><Route path="cart" element={<Cart />} /><Route path="orders" element={<Orders />} /><Route path="orders/:kind/:id" element={<OrderDetail />} /><Route path="profile" element={<Profile />} /></Route>
           <Route element={<Require role="supplier" />}><Route path="supplier" element={<S.Layout />}><Route index element={<S.Overview />} /><Route path="orders" element={<S.Orders />} /><Route path="products" element={<S.Products />} /><Route path="tankers" element={<S.Tankers />} /><Route path="drivers" element={<S.Drivers />} /><Route path="complaints" element={<S.Complaints />} /><Route path="profile" element={<S.Profile />} /></Route></Route>
           <Route element={<Require role="admin" />}><Route path="admin" element={<A.Layout />}><Route index element={<A.Overview />} /><Route path="suppliers" element={<A.Suppliers />} /><Route path="suppliers/new" element={<A.NewSupplier />} /><Route path="suppliers/:id" element={<A.Supplier />} /><Route path="tankers" element={<A.Tankers />} /><Route path="compliance" element={<A.Compliance />} /><Route path="orders" element={<A.Orders />} /><Route path="complaints" element={<A.Complaints />} /><Route path="customers" element={<A.Customers />} /><Route path="payments" element={<A.Payments />} /><Route path="audit" element={<A.Audit />} /></Route></Route>
-          <Route path="*" element={<NotFound />} />
+          <Route path="*" element={<OrDashboard><NotFound /></OrDashboard>} />
         </Route></Routes>
       </CartProvider></LocationProvider></LiveProvider></AuthProvider>
     </ConfigProvider>

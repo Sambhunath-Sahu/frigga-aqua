@@ -133,7 +133,7 @@ export function Layout() {
       <footer className={`mt-16 bg-ink text-sky-100 ${isStaff ? '' : 'pb-16 lg:pb-0'}`}>
         <div className="wrap grid gap-8 py-10 text-[15px] sm:grid-cols-[1.4fr_1fr_1fr]">
           <div><Logo light /><p className="mt-3 max-w-xs">One Platform. Every Water Need.</p><p className="mt-2 max-w-xs text-sm text-sky-200/80">A Frigga Cloud Labs marketplace. Water is sold and delivered by independent suppliers across India.</p></div>
-          <nav aria-label="Services" className="flex flex-col gap-2"><Link to="/water">Drinking water</Link><Link to="/tankers">Water tankers</Link><Link to="/orders">Track an order</Link><Link to="/become-a-supplier">Become a supplier</Link></nav>
+          <nav aria-label="Services" className="flex flex-col gap-2"><Link to="/water">Drinking water</Link><Link to="/tankers">Water tankers</Link>{!isStaff && <><Link to="/orders">Track an order</Link><Link to="/become-a-supplier">Become a supplier</Link></>}</nav>
           <nav aria-label="Help and policies" className="flex flex-col gap-2"><Link to="/contact">Contact and support</Link><Link to="/privacy">Privacy policy</Link><Link to="/terms">Terms and conditions</Link><Link to="/refunds">Cancellation and refunds</Link>{support.phone && <a href={`tel:${support.phone}`}>{support.phone}</a>}</nav>
         </div>
       </footer>

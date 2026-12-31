@@ -56,6 +56,8 @@ export function ConfigProvider({ children, fallback, failed }) {
 }
 
 /* ---------- Session ---------- */
+/** Where each role starts. Suppliers and admins work from their dashboard. */
+export const homeOf = (role) => ({ supplier: '/supplier', admin: '/admin' }[role] ?? '/');
 const AuthContext = createContext(null);
 export const useAuth = () => useContext(AuthContext);
 export function AuthProvider({ children }) {

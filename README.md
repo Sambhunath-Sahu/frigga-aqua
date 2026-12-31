@@ -9,7 +9,7 @@ Frigga Aqua is a full-stack MERN marketplace for water in India. Customers order
 | Live site | https://frigga-aqua.vercel.app |
 | API health | https://frigga-aqua.vercel.app/api/health |
 | Repository | https://github.com/Sambhunath-Sahu/frigga-aqua |
-| Automated tests | 165, all passing: 141 API and database, 21 browser, 3 unit |
+| Automated tests | 166, all passing: 141 API and database, 22 browser, 3 unit |
 
 The site runs on free hosting, so the first request after a quiet period can take about a minute. Suppliers on it are demo data, and nothing is delivered.
 
@@ -347,8 +347,8 @@ Last full run: **31 December 2026**, on Node.js 22, a real MongoDB replica set a
 | Admin, documents, complaints and platform checks | API and database | `server/tests/admin.test.js` | 15 | 15 |
 | Live location, chat assistant, India-wide data and real-business mode | API and database | `server/tests/assist.test.js` | 38 | 38 |
 | Rate limits and caching | API and database | `server/tests/ratelimit.test.js` | 3 | 3 |
-| Whole journeys in a real browser | End to end | `e2e/tests/marketplace.spec.js` | 21 | 21 |
-| **Total** | | | **165** | **165** |
+| Whole journeys in a real browser | End to end | `e2e/tests/marketplace.spec.js` | 22 | 22 |
+| **Total** | | | **166** | **166** |
 
 Server code coverage is 92% of lines, 89% of statements, 88% of functions and 73% of branches.
 
@@ -356,7 +356,7 @@ Server code coverage is 92% of lines, 89% of statements, 88% of functions and 73
 cd server && npm test                                       # 141 API and database tests
 cd client && npm test                                       # 3 unit tests
 cd client && npm run build                                  # needed before the browser tests
-cd e2e && npm install && npx playwright install chromium && npm test   # 21 browser tests
+cd e2e && npm install && npx playwright install chromium && npm test   # 22 browser tests
 ```
 
 The tests start their own temporary MongoDB, so they never touch real data. Razorpay, email and Cloudinary are replaced by local stand-ins that speak the same HTTP.
@@ -572,7 +572,7 @@ File: [`server/tests/ratelimit.test.js`](server/tests/ratelimit.test.js)
 | LIMIT-02 | General | Forging a new address on every try does not get around the limit on an account | Pass |
 | LIMIT-03 | General | API responses are never cacheable by the CDN in front | Pass |
 
-### Browser tests (21)
+### Browser tests (22)
 
 File: [`e2e/tests/marketplace.spec.js`](e2e/tests/marketplace.spec.js). These run in order on the production build, starting from an empty database.
 
@@ -588,17 +588,18 @@ File: [`e2e/tests/marketplace.spec.js`](e2e/tests/marketplace.spec.js). These ru
 | E2E-08 | Customer and supplier | The supplier rejects it and the customer is refunded | Pass |
 | E2E-09 | Supplier and admin | Dashboards show the real numbers | Pass |
 | E2E-10 | All roles | The session survives a reload, and other roles are kept out | Pass |
-| E2E-11 | Visitor, phone | Every public page works on a phone without sideways scrolling | Pass |
-| E2E-12 | Customer | Switching between water orders and tanker bookings never breaks the page | Pass |
-| E2E-13 | Customer | A delivered order can be ordered again | Pass |
-| E2E-14 | Visitor | A refresh keeps what was typed, but never a password | Pass |
-| E2E-15 | Customer | A tab left open during an update loads the new version by itself | Pass |
-| E2E-16 | Visitor | The page survives being translated by the browser | Pass |
-| E2E-17 | Visitor | A sleeping server is waited for, not reported as broken | Pass |
-| E2E-18 | Visitor | Real mode shows no demo wording anywhere | Pass |
-| E2E-19 | Customer and supplier | A customer can scan the supplier UPI code at the door, once the order is accepted | Pass |
-| E2E-20 | Admin | An admin adds a supplier, uploads their papers and approves them | Pass |
-| E2E-21 | Visitor | A new visitor can find how to become a supplier | Pass |
+| E2E-11 | Supplier and admin | Suppliers and admins always land on their dashboard, never on a dead page | Pass |
+| E2E-12 | Visitor, phone | Every public page works on a phone without sideways scrolling | Pass |
+| E2E-13 | Customer | Switching between water orders and tanker bookings never breaks the page | Pass |
+| E2E-14 | Customer | A delivered order can be ordered again | Pass |
+| E2E-15 | Visitor | A refresh keeps what was typed, but never a password | Pass |
+| E2E-16 | Customer | A tab left open during an update loads the new version by itself | Pass |
+| E2E-17 | Visitor | The page survives being translated by the browser | Pass |
+| E2E-18 | Visitor | A sleeping server is waited for, not reported as broken | Pass |
+| E2E-19 | Visitor | Real mode shows no demo wording anywhere | Pass |
+| E2E-20 | Customer and supplier | A customer can scan the supplier UPI code at the door, once the order is accepted | Pass |
+| E2E-21 | Admin | An admin adds a supplier, uploads their papers and approves them | Pass |
+| E2E-22 | Visitor | A new visitor can find how to become a supplier | Pass |
 
 ### Checks run by hand or by script
 
@@ -630,10 +631,11 @@ These are not part of the automated suites.
 |---|---|---|---|---|
 | 1 | A double-clicked order said "cart is empty" | The second click saw a cart the first had already emptied | It now returns the first order. Bookings had the same flaw | WATER, TANK |
 | 2 | New suppliers could not register | An empty free-delivery limit failed validation | Empty is now allowed | E2E-01 |
-| 3 | Switching between water orders and tanker bookings crashed the page | The old list was drawn with the new layout for a moment | Loaded data is now tied to the list it belongs to | E2E-12 |
-| 4 | A tab left open during an update crashed | It asked for a script file that no longer existed | It reloads to the new version | E2E-15 |
+| 3 | Switching between water orders and tanker bookings crashed the page | The old list was drawn with the new layout for a moment | Loaded data is now tied to the list it belongs to | E2E-13 |
+| 4 | A tab left open during an update crashed | It asked for a script file that no longer existed | It reloads to the new version | E2E-16 |
 | 5 | Adding to cart straight after a refresh led to the sign-in page | The session had not been restored yet | The button waits for it | Fixed in code |
 | 6 | The map threw an error when leaving the page | It was still animating | The animation stops first | Fixed in code |
+| 7 | Admins and suppliers could reach a "This page has run dry" page | Links and saved addresses for another role were treated as missing | Each role is sent to its own dashboard | E2E-11 |
 
 ## AI development experience
 

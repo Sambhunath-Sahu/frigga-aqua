@@ -245,7 +245,25 @@ test('the session survives a reload, and other roles are kept out', async () => 
   await customer.reload();
   await expect(customer.getByRole('heading', { name: 'Profile' })).toBeVisible();
   await customer.goto('/admin');
+  await expect(customer).toHaveURL(/:\d+\/$/);
+  await customer.goto('/no-such-page');
   await expect(customer.getByText('This page has run dry')).toBeVisible();
+});
+
+test('suppliers and admins always land on their dashboard, never on a dead page', async () => {
+  for (const [page, home] of [[supplier, '/supplier'], [admin, '/admin']]) {
+    for (const path of ['/', '/orders', '/cart', '/profile', '/login', '/no-such-page', home === '/admin' ? '/supplier/orders' : '/admin/orders']) {
+      await page.goto(path);
+      await expect(page, path).toHaveURL(new RegExp(`${home}$`));
+      await expect(page.getByRole('heading', { name: 'Overview' })).toBeVisible();
+    }
+    const links = await page.locator('a[href^="/"]').evaluateAll((all) => [...new Set(all.map((a) => a.getAttribute('href')))]);
+    for (const link of links) {
+      await page.goto(link);
+      await expect(page.locator('main h1').first(), link).toBeVisible();
+      await expect(page.getByText('This page has run dry'), link).toHaveCount(0);
+    }
+  }
 });
 
 test('every public page works on a phone without sideways scrolling', async ({ browser }) => {
