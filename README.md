@@ -9,12 +9,49 @@ Frigga Aqua is a full-stack MERN marketplace for water in India. Customers order
 | Live site | https://frigga-aqua.vercel.app |
 | API health | https://frigga-aqua.vercel.app/api/health |
 | Repository | https://github.com/Sambhunath-Sahu/frigga-aqua |
-| Automated tests | 162, all passing: 138 API and database, 21 browser, 3 unit |
+| Automated tests | 165, all passing: 141 API and database, 21 browser, 3 unit |
 
 The site runs on free hosting, so the first request after a quiet period can take about a minute. Suppliers on it are demo data, and nothing is delivered.
 
+## Demo logins
+
+Open https://frigga-aqua.vercel.app/login and click a role under **Try the demo**. No password is needed.
+
+| Role | Account | Password | Opens |
+|---|---|---|---|
+| Customer | `customer@demo.local` | Not needed, click **Customer** | Shop, cart and orders |
+| Supplier | `supplier@demo.local` | Not needed, click **Supplier** | Supplier portal, `/supplier` |
+| Admin | `admin@demo.local` | Not needed, click **Admin** | Admin panel, `/admin` |
+
+These are shared, public demo accounts. Please do not enter real personal, bank or UPI details. The buttons exist only while the demo is on.
+
+### Try the whole flow
+
+Use two browsers, or one normal and one private window, to see live updates.
+
+| Step | Sign in as | Do this | You should see |
+|---|---|---|---|
+| 1 | Customer | Set the location to HSR Layout, Bengaluru, and open **Water** | Suppliers that deliver there, with price and rating |
+| 2 | Customer | Add an item from **Kaveri Boond Water Services**, open the cart and order with cash on delivery | An order number with the status Pending |
+| 3 | Supplier | Open **Orders**, then **New** | The same order, without a page reload |
+| 4 | Supplier | Accept it, prepare it, assign a driver and send it out | Each step appears on the customer's screen |
+| 5 | Supplier | Copy the driver link and open it on a phone | The driver's position on the customer's map |
+| 6 | Customer | Tap **Ask us** and type "where is my water" | The real status of the order |
+| 7 | Supplier | Mark it delivered | The customer can now confirm and rate it |
+| 8 | Admin | Open **Suppliers**, **Orders**, **Payments** and **Audit** | The records behind everything above |
+
+### What each role can open
+
+| Role | Pages |
+|---|---|
+| Visitor | Home, Water, Tankers, Suppliers, Become a supplier, Sign in, Register |
+| Customer | Cart, Orders, Order tracking, Profile and addresses |
+| Supplier | Overview, Orders, Products, Tankers, Drivers, Complaints, Business profile |
+| Admin | Overview, Suppliers, Tankers, Compliance, Orders, Complaints, Customers, Payments, Audit |
+
 ## Contents
 
+1. [Demo logins](#demo-logins)
 1. [The problem](#the-problem)
 2. [Screenshots](#screenshots)
 3. [Features](#features)
@@ -261,7 +298,7 @@ npm install
 npm run dev                          # http://localhost:5173
 ```
 
-After `seed:demo`, the local sign-ins are `customer@demo.local`, `supplier@demo.local` and `admin@demo.local`, with the password `DemoPass123`. The live site uses a different password. To create a real admin, run `npm run create-admin` in `server`.
+After `seed:demo`, the local sign-ins are `customer@demo.local`, `supplier@demo.local` and `admin@demo.local`, with the password `DemoPass123`. The live site uses the [demo logins](#demo-logins) at the top. To create a real admin, run `npm run create-admin` in `server`.
 
 ## Environment variables
 
@@ -308,15 +345,15 @@ Last full run: **31 December 2026**, on Node.js 22, a real MongoDB replica set a
 | Online payments, webhooks, expiry and refunds | API and database | `server/tests/payment.test.js` | 21 | 21 |
 | Live updates over sockets | API and database | `server/tests/realtime.test.js` | 3 | 3 |
 | Admin, documents, complaints and platform checks | API and database | `server/tests/admin.test.js` | 15 | 15 |
-| Live location, chat assistant, India-wide data and real-business mode | API and database | `server/tests/assist.test.js` | 35 | 35 |
+| Live location, chat assistant, India-wide data and real-business mode | API and database | `server/tests/assist.test.js` | 38 | 38 |
 | Rate limits and caching | API and database | `server/tests/ratelimit.test.js` | 3 | 3 |
 | Whole journeys in a real browser | End to end | `e2e/tests/marketplace.spec.js` | 21 | 21 |
-| **Total** | | | **162** | **162** |
+| **Total** | | | **165** | **165** |
 
 Server code coverage is 92% of lines, 89% of statements, 88% of functions and 73% of branches.
 
 ```bash
-cd server && npm test                                       # 138 API and database tests
+cd server && npm test                                       # 141 API and database tests
 cd client && npm test                                       # 3 unit tests
 cd client && npm run build                                  # needed before the browser tests
 cd e2e && npm install && npx playwright install chromium && npm test   # 21 browser tests
@@ -336,7 +373,7 @@ File: [`client/src/lib/format.test.js`](client/src/lib/format.test.js)
 | UNIT-02 | Delivery estimates read naturally | 60 to 95 minutes | `1 hr to 1 hr 35 min` | Pass |
 | UNIT-03 | The cancel button matches the server rules | Order being prepared, tanker with driver assigned | Cannot cancel, can cancel | Pass |
 
-### API and database tests (138)
+### API and database tests (141)
 
 #### Accounts, sign-in and sessions (23)
 
@@ -480,7 +517,7 @@ File: [`server/tests/admin.test.js`](server/tests/admin.test.js)
 | ADMIN-14 | Platform | Security headers, CORS allowlist and error shape | Pass |
 | ADMIN-15 | Platform | Discovery uses the geospatial index | Pass |
 
-#### Live location, chat assistant, India-wide data and real-business mode (35)
+#### Live location, chat assistant, India-wide data and real-business mode (38)
 
 File: [`server/tests/assist.test.js`](server/tests/assist.test.js)
 
@@ -521,6 +558,9 @@ File: [`server/tests/assist.test.js`](server/tests/assist.test.js)
 | ASSIST-33 | Running for real | Someone outside every delivery area is pointed to the nearest supplier | Pass |
 | ASSIST-34 | UPI at the door and suppliers added by admins | The UPI ID is checked, and shown only to the customer of an accepted order | Pass |
 | ASSIST-35 | UPI at the door and suppliers added by admins | Only an admin can add a supplier, who still needs verified documents | Pass |
+| ASSIST-36 | General | Nobody can change the password of a shared demo login | Pass |
+| ASSIST-37 | General | Changing the demo password in the settings changes every demo login, and no real one | Pass |
+| ASSIST-38 | General | One-click demo sign-in works only while the demo is on | Pass |
 
 #### Rate limits and caching (3)
 

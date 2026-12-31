@@ -243,3 +243,11 @@ test('changing the demo password in the settings changes every demo login, and n
   }
   expect((await t.models.User.findById(real._id).select('+passwordHash')).passwordHash).toBe(real.passwordHash);
 });
+
+test('one-click demo sign-in works only while the demo is on', async () => {
+  const { demoLogin } = await import('../src/services/auth.service.js');
+  for (const role of ['customer', 'supplier', 'admin']) expect((await demoLogin(role, true)).user.role).toBe(role);
+  await expect(demoLogin('admin', false)).rejects.toMatchObject({ status: 404 });
+  expect((await t.api.post('/api/auth/demo').send({ role: 'admin' })).status).toBe(404);
+  expect((await t.api.post('/api/auth/demo').send({ role: 'owner' })).status).toBe(400);
+});
