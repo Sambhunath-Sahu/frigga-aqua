@@ -165,6 +165,8 @@ export async function resetPassword({ token, password }) {
 
 export async function changePassword(userId, { currentPassword, newPassword }) {
   const user = await User.findById(userId).select('+passwordHash');
+  // The demo logins are public, so one visitor must not lock everyone else out.
+  if (user.email.endsWith('@demo.local')) throw forbidden('The shared demo password cannot be changed', 'DEMO_ACCOUNT');
   if (!await bcrypt.compare(currentPassword, user.passwordHash)) {
     throw badRequest('Current password is incorrect', 'INVALID_CREDENTIALS');
   }

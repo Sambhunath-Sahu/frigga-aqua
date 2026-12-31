@@ -221,3 +221,11 @@ describe('UPI at the door and suppliers added by admins', () => {
     expect((await t.api.post('/api/auth/login').send({ email: body.email, password: body.password })).body.data.user.role).toBe('supplier');
   });
 });
+
+test('nobody can change the password of a shared demo login', async () => {
+  const { changePassword, login } = await import('../src/services/auth.service.js');
+  const credentials = { email: 'customer@demo.local', password: 'DemoPass123' };
+  const demo = await t.models.User.findOne({ email: credentials.email });
+  await expect(changePassword(demo._id, { currentPassword: credentials.password, newPassword: 'Another-Pass-9' })).rejects.toMatchObject({ status: 403, code: 'DEMO_ACCOUNT' });
+  await expect(login(credentials)).resolves.toBeTruthy();
+});
