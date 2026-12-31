@@ -38,7 +38,6 @@ const supplierBusiness = {
 };
 export const registerSupplier = { body: inArea(z.object({ ownerName: text(80, 2), email, phone, password, ...supplierBusiness, ...coord })) };
 export const login = { body: z.object({ email, password: z.string().min(1).max(200) }) };
-export const demoLogin = { body: z.object({ role: z.enum(['customer', 'supplier', 'admin']) }) };
 export const emailOnly = { body: z.object({ email }) };
 export const tokenOnly = { body: z.object({ token: text(200) }) };
 export const resetPassword = { body: z.object({ token: text(200), password }) };

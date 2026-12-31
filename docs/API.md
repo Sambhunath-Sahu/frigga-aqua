@@ -13,7 +13,6 @@ Send `Authorization: Bearer <accessToken>`. `/auth/refresh` and `/auth/logout` u
 | POST | `/api/auth/register` | `auth.registerCustomer` |
 | POST | `/api/auth/register-supplier` | `auth.registerSupplier` |
 | POST | `/api/auth/login` | `auth.login` |
-| POST | `/api/auth/demo` | `auth.demoLogin` |
 | POST | `/api/auth/refresh` | `auth.refresh` |
 | POST | `/api/auth/logout` | `auth.logout` |
 | GET | `/api/auth/me` | `auth.me` |

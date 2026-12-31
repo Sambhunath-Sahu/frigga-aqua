@@ -14,7 +14,7 @@ For real customers, use at least a paid Render instance. Change `plan: free` in 
 
 ## Demo site or real business?
 
-`render.yaml` is set up as a **public demo**: `APP_ENV=staging` with `DEMO_MODE=true`. On first start it adds suppliers labelled "Demo data" and three accounts, `customer@demo.local`, `supplier@demo.local` and `admin@demo.local`, all with your `DEMO_PASSWORD`. The sign-in page opens them with one click and no password while the demo is on, so never use the demo site for real customers. To change the password, change `DEMO_PASSWORD` in Render, which restarts the API. For real customers, create a second service and database with `APP_ENV=production` and without `DEMO_MODE`, then follow every step below.
+`render.yaml` is set up as a **public demo**: `APP_ENV=staging` with `DEMO_MODE=true`. On first start it adds suppliers labelled "Demo data" and three accounts, `customer@demo.local`, `supplier@demo.local` and `admin@demo.local`, all with your `DEMO_PASSWORD`. Share the admin login privately, not in the README. To change the password, change `DEMO_PASSWORD` in Render, which restarts the API. For real customers, create a second service and database with `APP_ENV=production` and without `DEMO_MODE`, then follow every step below.
 
 ### Switching from the demo to the real business
 

@@ -9,21 +9,21 @@ Frigga Aqua is a full-stack MERN marketplace for water in India. Customers order
 | Live site | https://frigga-aqua.vercel.app |
 | API health | https://frigga-aqua.vercel.app/api/health |
 | Repository | https://github.com/Sambhunath-Sahu/frigga-aqua |
-| Automated tests | 166, all passing: 141 API and database, 22 browser, 3 unit |
+| Automated tests | 165, all passing: 140 API and database, 22 browser, 3 unit |
 
 The site runs on free hosting, so the first request after a quiet period can take about a minute. Suppliers on it are demo data, and nothing is delivered.
 
 ## Demo logins
 
-Open https://frigga-aqua.vercel.app/login and click a role under **Try the demo**. No password is needed.
+Sign in at https://frigga-aqua.vercel.app/login. All three accounts use the same password.
 
-| Role | Account | Password | Opens |
+| Role | Email | Password | Opens |
 |---|---|---|---|
-| Customer | `customer@demo.local` | Not needed, click **Customer** | Shop, cart and orders |
-| Supplier | `supplier@demo.local` | Not needed, click **Supplier** | Supplier portal, `/supplier` |
-| Admin | `admin@demo.local` | Not needed, click **Admin** | Admin panel, `/admin` |
+| Customer | `customer@demo.local` | Shared with the submission | Shop, cart and orders |
+| Supplier | `supplier@demo.local` | Shared with the submission | Supplier portal, `/supplier` |
+| Admin | `admin@demo.local` | Shared with the submission | Admin panel, `/admin` |
 
-These are shared, public demo accounts. Please do not enter real personal, bank or UPI details. The buttons exist only while the demo is on.
+These are shared demo accounts. Please do not enter real personal, bank or UPI details. Their password cannot be changed from the site.
 
 ### Try the whole flow
 
@@ -345,15 +345,15 @@ Last full run: **31 December 2026**, on Node.js 22, a real MongoDB replica set a
 | Online payments, webhooks, expiry and refunds | API and database | `server/tests/payment.test.js` | 21 | 21 |
 | Live updates over sockets | API and database | `server/tests/realtime.test.js` | 3 | 3 |
 | Admin, documents, complaints and platform checks | API and database | `server/tests/admin.test.js` | 15 | 15 |
-| Live location, chat assistant, India-wide data and real-business mode | API and database | `server/tests/assist.test.js` | 38 | 38 |
+| Live location, chat assistant, India-wide data and real-business mode | API and database | `server/tests/assist.test.js` | 37 | 37 |
 | Rate limits and caching | API and database | `server/tests/ratelimit.test.js` | 3 | 3 |
 | Whole journeys in a real browser | End to end | `e2e/tests/marketplace.spec.js` | 22 | 22 |
-| **Total** | | | **166** | **166** |
+| **Total** | | | **165** | **165** |
 
 Server code coverage is 92% of lines, 89% of statements, 88% of functions and 73% of branches.
 
 ```bash
-cd server && npm test                                       # 141 API and database tests
+cd server && npm test                                       # 140 API and database tests
 cd client && npm test                                       # 3 unit tests
 cd client && npm run build                                  # needed before the browser tests
 cd e2e && npm install && npx playwright install chromium && npm test   # 22 browser tests
@@ -373,7 +373,7 @@ File: [`client/src/lib/format.test.js`](client/src/lib/format.test.js)
 | UNIT-02 | Delivery estimates read naturally | 60 to 95 minutes | `1 hr to 1 hr 35 min` | Pass |
 | UNIT-03 | The cancel button matches the server rules | Order being prepared, tanker with driver assigned | Cannot cancel, can cancel | Pass |
 
-### API and database tests (141)
+### API and database tests (140)
 
 #### Accounts, sign-in and sessions (23)
 
@@ -517,7 +517,7 @@ File: [`server/tests/admin.test.js`](server/tests/admin.test.js)
 | ADMIN-14 | Platform | Security headers, CORS allowlist and error shape | Pass |
 | ADMIN-15 | Platform | Discovery uses the geospatial index | Pass |
 
-#### Live location, chat assistant, India-wide data and real-business mode (38)
+#### Live location, chat assistant, India-wide data and real-business mode (37)
 
 File: [`server/tests/assist.test.js`](server/tests/assist.test.js)
 
@@ -560,7 +560,6 @@ File: [`server/tests/assist.test.js`](server/tests/assist.test.js)
 | ASSIST-35 | UPI at the door and suppliers added by admins | Only an admin can add a supplier, who still needs verified documents | Pass |
 | ASSIST-36 | General | Nobody can change the password of a shared demo login | Pass |
 | ASSIST-37 | General | Changing the demo password in the settings changes every demo login, and no real one | Pass |
-| ASSIST-38 | General | One-click demo sign-in works only while the demo is on | Pass |
 
 #### Rate limits and caching (3)
 

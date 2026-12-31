@@ -4,7 +4,7 @@ Run on 31 December 2026, Node.js 22, MongoDB 8.0.40 as a real replica set, Chrom
 
 | Suite | Result |
 |---|---|
-| API and database (Jest, Supertest) | 141 of 141 passed |
+| API and database (Jest, Supertest) | 140 of 140 passed |
 | Browser (Playwright) | 22 of 22 passed |
 | Frontend unit (Vitest) | 3 of 3 passed |
 | Frontend production build | Passed |

@@ -17,26 +17,7 @@ function useAfterSignIn() {
   return (user) => navigate(user.role === 'customer' && state?.from ? state.from : homeOf(user.role), { replace: true });
 }
 
-const DEMO_ROLES = [['customer', 'Customer', 'Order water and track it'], ['supplier', 'Supplier', 'Accept and deliver orders'], ['admin', 'Admin', 'Verify and manage']];
-function DemoSignIn({ onDone }) {
-  const { demoLogin } = useAuth();
-  const [busy, setBusy] = useState('');
-  const [error, setError] = useState('');
-  const open = async (role) => {
-    setBusy(role); setError('');
-    try { onDone(await demoLogin(role)); } catch (e) { setError(e.message); setBusy(''); }
-  };
-  return (
-    <section aria-labelledby="demo-title" className="card mb-6 p-4">
-      <h2 id="demo-title" className="font-bold">Try the demo</h2><p className="mb-3 text-sm text-soft">One tap, no password needed.</p>
-      <div className="space-y-2">{DEMO_ROLES.map(([role, name, text]) => <Button key={role} variant="secondary" className="w-full" busy={busy === role} disabled={Boolean(busy)} onClick={() => open(role)}>{name}<span className="font-normal text-soft">{text}</span></Button>)}</div>
-      <FormError>{error}</FormError>
-    </section>
-  );
-}
-
 export function Login() {
-  const { demo } = useConfig();
   const { user, login } = useAuth();
   const { state } = useLocation();
   const done = useAfterSignIn();
@@ -44,7 +25,6 @@ export function Login() {
   if (user && !f.busy) return <Navigate to={(user.role === 'customer' && state?.from) || homeOf(user.role)} replace />;
   return (
     <Shell title="Sign in" sub="For customers, suppliers and administrators.">
-      {demo && <DemoSignIn onDone={done} />}
       <form onSubmit={f.submit} className="space-y-4">
         <Field label="Email" error={f.errors.email}><input type="email" required autoComplete="email" {...f.bind('email')} /></Field>
         <Field label="Password"><input type="password" required autoComplete="current-password" {...f.bind('password')} /></Field>

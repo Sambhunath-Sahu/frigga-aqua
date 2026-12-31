@@ -6,7 +6,7 @@ import { logger } from '../config/logger.js';
 import { inTransaction } from '../config/db.js';
 import { RefreshToken, Supplier, User } from '../models/index.js';
 import { disconnectUser } from '../realtime/socket.js';
-import { badRequest, conflict, forbidden, notFound, unauthorized } from '../utils/errors.js';
+import { badRequest, conflict, forbidden, unauthorized } from '../utils/errors.js';
 import { randomToken, sha256 } from '../utils/crypto.js';
 import { toPoint } from '../utils/geo.js';
 import { sendEmail } from './email.service.js';
@@ -75,14 +75,6 @@ export async function login({ email, password }) {
   if (!env.DEMO_MODE && env.isDeployed && email.endsWith('@demo.local')) throw unauthorized('Email or password is incorrect', 'INVALID_CREDENTIALS');
   if (!user || !valid) throw unauthorized('Email or password is incorrect', 'INVALID_CREDENTIALS');
   if (!user.isActive) throw forbidden('This account has been deactivated. Please contact support.', 'ACCOUNT_DISABLED');
-  return startSession(user);
-}
-
-/** One-click sign-in to a shared demo account. It exists only while the demo is on, which production refuses. */
-export async function demoLogin(role, enabled = env.DEMO_MODE) {
-  // Turned back on here, in case a visitor deactivated it from the admin panel.
-  const user = enabled && await User.findOneAndUpdate({ email: `${role}@demo.local`, role }, { isActive: true }, { returnDocument: 'after' });
-  if (!user) throw notFound('Demo account');
   return startSession(user);
 }
 

@@ -80,7 +80,6 @@ export function AuthProvider({ children }) {
   const value = useMemo(() => ({
     user, ready, setUser,
     login: (body) => api.post('/auth/login', body).then(begin),
-    demoLogin: (role) => api.post('/auth/demo', { role }).then(begin),
     register: (body) => api.post('/auth/register', body).then(begin),
     registerSupplier: (body) => api.post('/auth/register-supplier', body).then(begin),
     changePassword: (body) => api.post('/auth/change-password', body).then(begin),

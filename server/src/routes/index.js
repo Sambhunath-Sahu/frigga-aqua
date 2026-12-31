@@ -17,7 +17,6 @@ const authRoutes = Router();
 authRoutes.post('/register', authLimiter, validate(v.registerCustomer), auth.registerCustomer);
 authRoutes.post('/register-supplier', authLimiter, validate(v.registerSupplier), auth.registerSupplier);
 authRoutes.post('/login', accountLimiter, authLimiter, validate(v.login), auth.login);
-authRoutes.post('/demo', assistantLimiter, validate(v.demoLogin), auth.demoLogin);
 authRoutes.post('/refresh', auth.refresh);
 authRoutes.post('/logout', auth.logout);
 authRoutes.get('/me', requireAuth(), auth.me);

@@ -20,7 +20,6 @@ const assertAppRequest = (req) => {
 
 export const registerCustomer = async (req, res) => send(res, await auth.registerCustomer(req.valid.body), created);
 export const registerSupplier = async (req, res) => send(res, await auth.registerSupplier(req.valid.body), created);
-export const demoLogin = async (req, res) => send(res, await auth.demoLogin(req.valid.body.role));
 export const login = async (req, res) => send(res, await auth.login(req.valid.body));
 
 export async function refresh(req, res) {
