@@ -6,7 +6,7 @@ import { env } from './config/env.js';
 import { logger } from './config/logger.js';
 import { attachSocket, closeSocket } from './realtime/socket.js';
 import { seedIndia } from './demo/india.js';
-import { seedDemo } from './demo/seed.js';
+import { seedDemo, syncDemoPassword } from './demo/seed.js';
 import { ensureFirstAdmin } from './services/firstAdmin.js';
 import { expireUnpaid } from './services/fulfilment.service.js';
 import { flushEmails } from './services/notification.service.js';
@@ -17,8 +17,10 @@ process.on('uncaughtException', (err) => { logger.fatal({ err }, 'Uncaught excep
 await connectDb(env.MONGODB_URI);
 await syncIndexes(); // Only adds missing indexes. It never drops anything.
 
-if (env.DEMO_MODE) await seedDemo();
-else await ensureFirstAdmin();
+if (env.DEMO_MODE) {
+  await seedDemo();
+  await syncDemoPassword();
+} else await ensureFirstAdmin();
 
 const server = http.createServer(createApp());
 attachSocket(server);

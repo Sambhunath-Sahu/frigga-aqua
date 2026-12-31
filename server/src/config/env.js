@@ -63,7 +63,7 @@ const schema = z.object({
   // In test mode the browser callback and the reconciler are enough. Real money also needs the webhook.
   if (live && !v.RAZORPAY_WEBHOOK_SECRET) fail('RAZORPAY_WEBHOOK_SECRET is required with live Razorpay keys');
   if (v.DEMO_MODE && v.APP_ENV === 'production') fail('DEMO_MODE is not allowed when APP_ENV=production');
-  if (v.DEMO_MODE && v.APP_ENV === 'staging' && (v.DEMO_PASSWORD ?? '').length < 12) fail('DEMO_PASSWORD must be at least 12 characters');
+  if (v.DEMO_MODE && v.APP_ENV === 'staging' && (v.DEMO_PASSWORD ?? '').length < 8) fail('DEMO_PASSWORD must be at least 8 characters');
   if (v.REQUIRE_EMAIL_VERIFICATION && !v.SMTP_HOST) fail('REQUIRE_EMAIL_VERIFICATION needs SMTP settings');
   if (['staging', 'production'].includes(v.APP_ENV)) {
     if (/change|replace|example/i.test(v.JWT_ACCESS_SECRET)) fail('JWT_ACCESS_SECRET is still a placeholder');

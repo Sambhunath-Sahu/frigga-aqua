@@ -1,3 +1,4 @@
+import bcrypt from 'bcrypt';
 import { FileAsset, Product, Supplier, Tanker, User } from '../models/index.js';
 import { env } from '../config/env.js';
 import { logger } from '../config/logger.js';
@@ -10,6 +11,16 @@ const SUPPLIERS = [
 ];
 const PRODUCTS = [['Water can', '20L', 7000, 60], ['Water bottle', '10L', 5500, 40], ['Water jar', '5L', 4000, 50], ['Water bottle', '2L', 2800, 80], ['Water bottle', '1L', 1900, 120], ['Water bottle', '500ml', 1000, 200], ['Office pack, 50 cans', 'BULK', 325000, 5]];
 const TANKERS = [[5000, 90000, 'borewell', false], [12000, 170000, 'borewell', false], [10000, 190000, 'bwssb_supply', true]];
+
+/** Makes every demo login use DEMO_PASSWORD, so changing it in the settings and restarting is enough. */
+export async function syncDemoPassword(password = env.DEMO_PASSWORD) {
+  const admin = await User.findOne({ email: 'admin@demo.local' }).select('+passwordHash');
+  if (!password || !admin || await bcrypt.compare(password, admin.passwordHash)) return false;
+  const passwordHash = await hashPassword(password);
+  await User.updateMany({ email: /^(customer|supplier[23]?|(customer|vendor)\..+)@demo\.local$/ }, { passwordHash });
+  await User.updateOne({ _id: admin._id }, { passwordHash }); // last, so an interrupted change runs again
+  return true;
+}
 
 /** Adds demo accounts and suppliers once. Everything it creates is labelled "Demo data" on screen. */
 export async function seedDemo() {

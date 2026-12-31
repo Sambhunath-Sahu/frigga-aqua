@@ -17,7 +17,7 @@ services:
       # For the real business, use a separate service and database with APP_ENV=production and no DEMO_MODE.
       - { key: APP_ENV, value: staging }
       - { key: DEMO_MODE, value: "true" }
-      - { key: DEMO_PASSWORD, sync: false } # at least 12 characters, for the demo accounts
+      - { key: DEMO_PASSWORD, sync: false } # at least 8 characters, for the public demo accounts
       - { key: TRUST_PROXY_HOPS, value: 2 } # confirm this from the logs, see docs/DEPLOYMENT.md step 6
       - { key: JWT_ACCESS_SECRET, generateValue: true }
       - { key: REQUIRE_EMAIL_VERIFICATION, value: "false" }

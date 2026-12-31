@@ -229,3 +229,17 @@ test('nobody can change the password of a shared demo login', async () => {
   await expect(changePassword(demo._id, { currentPassword: credentials.password, newPassword: 'Another-Pass-9' })).rejects.toMatchObject({ status: 403, code: 'DEMO_ACCOUNT' });
   await expect(login(credentials)).resolves.toBeTruthy();
 });
+
+test('changing the demo password in the settings changes every demo login, and no real one', async () => {
+  const { syncDemoPassword } = await import('../src/demo/seed.js');
+  const { hashPassword, login } = await import('../src/services/auth.service.js');
+  if (!await t.models.User.exists({ email: 'admin@demo.local' })) await t.models.User.create({ name: 'Demo Admin', email: 'admin@demo.local', phone: '+919000000001', role: 'admin', passwordHash: await hashPassword('DemoPass123') });
+  const real = await t.models.User.findOne({ email: { $not: /@demo\.local$/ } }).select('+passwordHash');
+  expect(await syncDemoPassword('Changed-Pass-1')).toBe(true);
+  expect(await syncDemoPassword('Changed-Pass-1')).toBe(false);
+  for (const role of ['customer', 'supplier', 'admin']) {
+    await expect(login({ email: `${role}@demo.local`, password: 'Changed-Pass-1' })).resolves.toBeTruthy();
+    await expect(login({ email: `${role}@demo.local`, password: 'DemoPass123' })).rejects.toMatchObject({ status: 401 });
+  }
+  expect((await t.models.User.findById(real._id).select('+passwordHash')).passwordHash).toBe(real.passwordHash);
+});
